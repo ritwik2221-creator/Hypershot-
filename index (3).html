@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HYPERSHOT | @deadeyegames300</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: #0b0e14; color: #fff; overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .screen { position: fixed; inset: 0; background: radial-gradient(circle at top, #182235 0%, #090c12 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; z-index: 20; padding: 16px; overflow-y: auto; }
+  .hidden { display: none !important; }
+  h1 { font-size: clamp(2.2rem, 6vw, 4rem); font-weight: 900; letter-spacing: 3px; background: linear-gradient(90deg, #00f0ff, #ff0055); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; margin-bottom: 4px; }
+  .creator-badge { background: rgba(255, 0, 85, 0.18); border: 1px solid #ff0055; color: #ff85ad; padding: 4px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; margin-bottom: 14px; letter-spacing: 0.5px; }
+  .nav-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; justify-content: center; }
+  .tab-btn { background: #161d2b; border: 1px solid #2b3852; color: #b8c7e0; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
+  .tab-btn.active { background: #00f0ff; color: #05080d; border-color: #00f0ff; }
+  .panel { background: rgba(18, 25, 38, 0.94); border: 1px solid #2a3750; border-radius: 14px; padding: 16px; width: 100%; max-width: 680px; margin-bottom: 14px; }
+  .panel h2 { font-size: 1.05rem; color: #00f0ff; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
+  .card { background: #0f1521; border: 1px solid #253147; border-radius: 8px; padding: 10px; cursor: pointer; text-align: center; transition: 0.15s; }
+  .card.selected { border-color: #00f0ff; background: #14263b; box-shadow: 0 0 10px rgba(0,240,255,0.25); }
+  .card .title { font-weight: 800; font-size: 0.9rem; }
+  .card .sub { font-size: 0.75rem; color: #8da2c0; margin-top: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  input[type="text"], input[type="password"] { background: #0b101b; border: 1px solid #334463; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 1rem; font-weight: 700; width: 100%; }
+  .code-input { letter-spacing: 4px; text-align: center; width: 140px !important; font-size: 1.1rem !important; font-weight: 800 !important; }
+  .btn-main { background: linear-gradient(90deg, #00f0ff, #0088ff); color: #03070d; border: none; padding: 12px 28px; font-size: 1.05rem; font-weight: 900; border-radius: 10px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; }
+  .btn-secondary { background: #ff0055; color: #fff; border: none; padding: 10px 18px; font-size: 0.9rem; font-weight: 800; border-radius: 8px; cursor: pointer; }
+  .btn-ghost { background: #1a2333; color: #b8c7e0; border: 1px solid #334463; padding: 10px 18px; font-size: 0.9rem; font-weight: 800; border-radius: 8px; cursor: pointer; }
+  .room-box { background: #0b101b; border: 1px dashed #00f0ff; padding: 12px; border-radius: 10px; text-align: center; margin-top: 10px; }
+  .code-display { font-size: 2rem; font-weight: 900; color: #00f0ff; letter-spacing: 6px; margin: 4px 0; }
+  .bp-bar { width: 100%; height: 14px; background: #0b101b; border-radius: 7px; overflow: hidden; border: 1px solid #2b3852; margin: 6px 0; }
+  .bp-fill { height: 100%; background: linear-gradient(90deg, #ff0055, #ffaa00); width: 35%; transition: width 0.3s; }
+  .profile-pill { display: flex; align-items: center; gap: 10px; background: #121926; border: 1px solid #2b3852; padding: 6px 14px; border-radius: 20px; margin-bottom: 12px; font-size: 0.85rem; }
+  .rank-tag { background: #ffaa00; color: #000; font-weight: 900; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
+  #top-bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; background: rgba(10,14,22,0.78); padding: 6px 16px; border-radius: 20px; border: 1px solid #28364f; font-weight: 800; font-size: 0.85rem; white-space: nowrap; }
+  #room-tag { color: #00f0ff; }
+  #crosshair { position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); pointer-events: none; }
+  #crosshair::before, #crosshair::after { content: ''; position: absolute; background: #00f0ff; }
+  #crosshair::before { top: 8px; left: 0; width: 18px; height: 2px; }
+  #crosshair::after { left: 8px; top: 0; width: 2px; height: 18px; }
+  #hitmarker { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%) rotate(45deg); opacity: 0; transition: opacity 0.1s; }
+  #hitmarker::before, #hitmarker::after { content: ''; position: absolute; background: #ff0055; }
+  #hitmarker::before { top: 11px; left: 0; width: 24px; height: 2px; }
+  #hitmarker::after { left: 11px; top: 0; width: 2px; height: 24px; }
+  #bottom-stats { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; background: rgba(10,14,22,0.82); padding: 8px 18px; border-radius: 12px; border: 1px solid #28364f; font-weight: 800; font-size: 0.9rem; white-space: nowrap; }
+  #menu-btn-ingame { position: absolute; top: 10px; right: 12px; pointer-events: auto; background: rgba(20,28,42,0.85); color: #fff; border: 1px solid #394b6b; padding: 6px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+  #killfeed { position: absolute; top: 50px; right: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; text-align: right; }
+  .kf-item { background: rgba(0,0,0,0.65); padding: 3px 8px; border-radius: 4px; border-right: 3px solid #00f0ff; }
+
+  /* Touch Controls */
+  #touch-controls { position: fixed; inset: 0; pointer-events: none; z-index: 16; }
+  #joy-zone { position: absolute; bottom: 24px; left: 24px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,0.08); border: 2px solid rgba(0,240,255,0.35); pointer-events: auto; }
+  #joy-knob { position: absolute; top: 40px; left: 40px; width: 46px; height: 46px; border-radius: 50%; background: rgba(0,240,255,0.7); }
+  #look-zone { position: absolute; top: 50px; right: 0; width: 55vw; height: calc(100vh - 50px); pointer-events: auto; }
+  .t-btn { position: absolute; pointer-events: auto; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); background: rgba(15,22,36,0.75); color: #fff; font-weight: 900; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
+  .t-btn:active { background: rgba(0,240,255,0.5); }
+  #btn-fire { bottom: 34px; right: 26px; width: 74px; height: 74px; background: rgba(255,0,85,0.65); border-color: #ff4d88; font-size: 0.95rem; }
+  #btn-ads { bottom: 120px; right: 32px; width: 54px; height: 54px; }
+  #btn-jump { bottom: 34px; right: 114px; width: 56px; height: 56px; }
+  #btn-swap { bottom: 104px; right: 104px; width: 50px; height: 50px; }
+  #btn-reload { top: 52px; left: 16px; width: 52px; height: 36px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- LOGIN & ACCOUNT SCREEN -->
+<div id="login-screen" class="screen">
+  <h1>HYPERSHOT</h1>
+  <div class="creator-badge">Made by @deadeyegames300 on YouTube</div>
+
+  <div class="panel" style="max-width:420px;">
+    <div class="nav-tabs" style="margin-bottom:12px;">
+      <button class="tab-btn active" id="auth-tab-login" onclick="setAuthMode('login')">LOGIN</button>
+      <button class="tab-btn" id="auth-tab-reg" onclick="setAuthMode('register')">REGISTER</button>
+    </div>
+
+    <div style="margin-bottom:10px;">
+      <label style="font-size:0.8rem;color:#8da2c0;display:block;margin-bottom:4px;">PLAYER USERNAME</label>
+      <input type="text" id="auth-user" placeholder="Enter username..." maxlength="16">
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:0.8rem;color:#8da2c0;display:block;margin-bottom:4px;">PASSWORD</label>
+      <input type="password" id="auth-pass" placeholder="Enter password..." maxlength="24">
+    </div>
+
+    <div id="auth-error" style="color:#ff0055;font-size:0.82rem;margin-bottom:10px;min-height:18px;"></div>
+
+    <div class="row" style="justify-content:space-between;margin-bottom:0;">
+      <button class="btn-main" style="flex:1;padding:11px;" id="auth-submit-btn" onclick="submitAuth()">LOGIN</button>
+      <button class="btn-ghost" onclick="playAsGuest()">PLAY AS GUEST</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN LOBBY SCREEN -->
+<div id="menu-screen" class="screen hidden">
+  <h1>HYPERSHOT</h1>
+  <div class="creator-badge">Made by @deadeyegames300 on YouTube</div>
+
+  <div class="profile-pill">
+    <span style="font-weight:900;color:#00f0ff;" id="prof-name">Player</span>
+    <span class="rank-tag" id="prof-rank">BRONZE I</span>
+    <span style="color:#8da2c0;">Kills: <b style="color:#fff;" id="prof-kills">0</b></span>
+    <button class="btn-ghost" style="padding:3px 10px;font-size:0.75rem;" onclick="logoutUser()">LOGOUT</button>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('play', this)">PLAY & MAPS</button>
+    <button class="tab-btn" onclick="switchTab('rooms', this)">CUSTOM ROOMS</button>
+    <button class="tab-btn" onclick="switchTab('loadout', this)">LOADOUT & SKINS</button>
+    <button class="tab-btn" onclick="switchTab('bp', this)">BATTLE PASS</button>
+  </div>
+
+  <!-- TAB: PLAY & MAPS -->
+  <div id="tab-play" class="panel">
+    <h2>Select Rivals Map (10 Arenas)</h2>
+    <div class="grid-2" id="map-grid"></div>
+    <div class="row" style="margin-top:12px;">
+      <span style="font-weight:700;font-size:0.85rem;">MODE:</span>
+      <button class="tab-btn active" id="mode-1v1" onclick="setMode('1v1')">1v1 Duel</button>
+      <button class="tab-btn" id="mode-3v3" onclick="setMode('3v3')">3v3 Squad</button>
+      <button class="tab-btn" id="mode-5v5" onclick="setMode('5v5')">5v5 Chaos</button>
+      <span style="font-weight:700;font-size:0.85rem;margin-left:8px;">BOTS:</span>
+      <button class="tab-btn active" id="diff-easy" onclick="setDiff('easy')">Easy</button>
+      <button class="tab-btn" id="diff-med" onclick="setDiff('med')">Med</button>
+      <button class="tab-btn" id="diff-hard" onclick="setDiff('hard')">Hard</button>
+    </div>
+  </div>
+
+  <!-- TAB: CUSTOM ROOMS & 4-DIGIT JOIN CODES -->
+  <div id="tab-rooms" class="panel hidden">
+    <h2>Custom Rooms & 4-Digit Join Codes</h2>
+    <div class="row">
+      <button class="btn-secondary" onclick="createRoom()">CREATE PRIVATE ROOM</button>
+      <span style="color:#8da2c0;font-size:0.85rem;">Generates a 4-digit code for your lobby</span>
+    </div>
+    <div id="created-room-box" class="room-box hidden">
+      <div style="font-size:0.85rem;color:#8da2c0;">SHARE THIS 4-DIGIT ROOM CODE</div>
+      <div class="code-display" id="active-room-code">4829</div>
+      <div style="font-size:0.8rem;color:#00f0ff;" id="room-status-text">Lobby Ready • Map: Arena • Bots + Custom Rules Active</div>
+    </div>
+    <hr style="border-color:#253147;margin:14px 0;">
+    <div class="row">
+      <input type="text" class="code-input" id="join-code-input" maxlength="4" placeholder="0000" inputmode="numeric">
+      <button class="btn-main" style="padding:10px 18px;font-size:0.95rem;" onclick="joinByCode()">JOIN CODE</button>
+    </div>
+    <div id="join-feedback" style="font-size:0.85rem;color:#00f0ff;margin-top:4px;"></div>
+  </div>
+
+  <!-- TAB: LOADOUT & SKINS -->
+  <div id="tab-loadout" class="panel hidden">
+    <h2>Primary Weapon & Wrap</h2>
+    <div class="grid-2" id="weapon-grid"></div>
+    <h2 style="margin-top:12px;">Weapon Wrap Skin</h2>
+    <div class="grid-2" id="skin-grid"></div>
+  </div>
+
+  <!-- TAB: BATTLE PASS -->
+  <div id="tab-bp" class="panel hidden">
+    <h2>Season 1 Battle Pass — Tier <span id="bp-tier">1</span></h2>
+    <div class="bp-bar"><div class="bp-fill" id="bp-fill"></div></div>
+    <div style="font-size:0.85rem;color:#8da2c0;margin-bottom:10px;">XP: <span id="bp-xp">350</span> / 1000 (Eliminate enemies to rank up!)</div>
+    <div class="grid-2">
+      <div class="card selected"><div class="title">Tier 1: Cyber Cyan</div><div class="sub">Unlocked</div></div>
+      <div class="card"><div class="title">Tier 2: Crimson Strike</div><div class="sub">1,000 XP</div></div>
+      <div class="card"><div class="title">Tier 3: Golden VIP</div><div class="sub">2,000 XP</div></div>
+      <div class="card"><div class="title">Tier 4: Void Neon</div><div class="sub">3,000 XP</div></div>
+    </div>
+  </div>
+
+  <button class="btn-main" onclick="startMatch()">DEPLOY TO ARENA</button>
+  <div style="font-size:0.75rem;color:#7c91b0;margin-top:8px;">PC: WASD Move • Mouse Aim • Click Fire • Right-Click ADS • Space Jump • 1-4 Swap | Mobile: Touch Controls</div>
+</div>
+
+<!-- IN-GAME HUD -->
+<div id="hud" class="hidden">
+  <div id="top-bar">
+    <span id="hud-map">ARENA</span>
+    <span>|</span>
+    <span id="hud-score">YOU 0 - 0 ENEMY</span>
+    <span id="room-tag"></span>
+  </div>
+  <button id="menu-btn-ingame" onclick="exitToMenu()">LOBBY</button>
+  <div id="killfeed"></div>
+  <div id="crosshair"></div>
+  <div id="hitmarker"></div>
+  <div id="bottom-stats">
+    <span style="color:#00ff88;">HP: <span id="hud-hp">100</span></span>
+    <span style="color:#00f0ff;" id="hud-wep">ASSAULT RIFLE</span>
+    <span style="color:#ffaa00;">AMMO: <span id="hud-ammo">30</span></span>
+  </div>
+</div>
+
+<!-- TOUCH CONTROLS -->
+<div id="touch-controls" class="hidden">
+  <div id="look-zone"></div>
+  <div id="joy-zone"><div id="joy-knob"></div></div>
+  <div class="t-btn" id="btn-fire">FIRE</div>
+  <div class="t-btn" id="btn-ads">ADS</div>
+  <div class="t-btn" id="btn-jump">JUMP</div>
+  <div class="t-btn" id="btn-swap">SWAP</div>
+  <div class="t-btn" id="btn-reload">RELOAD</div>
+</div>
+
+<script>
+const MAPS = [
+  { id: 'Arena', sky: '#182848', floor: '#2a364f', grid: '#3c4d70', wall: '#4d648d', accent: '#00f0ff' },
+  { id: 'Crossroads', sky: '#4a6fa5', floor: '#3d5a3c', grid: '#4e734d', wall: '#8c6d53', accent: '#ffcc00' },
+  { id: 'Construction', sky: '#5c3a21', floor: '#4a4a4a', grid: '#616161', wall: '#d97724', accent: '#ff5500' },
+  { id: 'Big Splash', sky: '#00a8e8', floor: '#0077b6', grid: '#0096c7', wall: '#f4d35e', accent: '#ff006e' },
+  { id: 'Backrooms', sky: '#8c7a3e', floor: '#9e8b49', grid: '#b5a057', wall: '#c7b26b', accent: '#ffee99' },
+  { id: 'Station', sky: '#1b263b', floor: '#2b2d42', grid: '#3d405b', wall: '#8d99ae', accent: '#ef233c' },
+  { id: 'Docks', sky: '#2b4162', floor: '#385f71', grid: '#4a7c94', wall: '#a34828', accent: '#00f5d4' },
+  { id: 'Graveyard', sky: '#10002b', floor: '#240046', grid: '#3c096c', wall: '#5a189a', accent: '#9d4edd' },
+  { id: 'Iceberg', sky: '#90e0ef', floor: '#caf0f8', grid: '#ade8f4', wall: '#48cae4', accent: '#023e8a' },
+  { id: 'Onyx', sky: '#0b090a', floor: '#161a1d', grid: '#2b3036', wall: '#660708', accent: '#e5383b' }
+];
+
+const WEAPONS = [
+  { id: 'ar', name: 'Assault Rifle', dmg: 22, rate: 130, mag: 30, color: '#00f0ff' },
+  { id: 'shotgun', name: 'Combat Shotgun', dmg: 68, rate: 650, mag: 8, color: '#ff5500' },
+  { id: 'sniper', name: 'Rail Sniper', dmg: 100, rate: 950, mag: 5, color: '#ff0055' },
+  { id: 'katana', name: 'Cyber Katana', dmg: 85, rate: 350, mag: 999, melee: true, color: '#00ff88' }
+];
+
+const SKINS = [
+  { id: 'cyan', name: 'Cyber Cyan', color: '#00f0ff' },
+  { id: 'crimson', name: 'Crimson Strike', color: '#ff0055' },
+  { id: 'gold', name: 'Golden VIP', color: '#ffbe0b' },
+  { id: 'neon', name: 'Void Neon', color: '#9b5de5' }
+];
+
+let authMode = 'login';
+let currentUser = null;
+
+let state = {
+  map: MAPS[0], mode: '1v1', diff: 'easy', wepIdx: 0, skin: SKINS[0],
+  roomCode: null, xp: 350, tier: 1, kills: 0, inGame: false,
+  player: { x: 0, z: 12, y: 0, vy: 0, yaw: 0, pitch: 0, hp: 100, ammo: 30, ads: false, recoil: 0 },
+  score: { you: 0, enemy: 0 },
+  bots: [], blocks: [], lastShot: 0
+};
+
+// Login / Register Logic (LocalStorage Saved Profiles)
+function getAccounts() {
+  try { return JSON.parse(localStorage.getItem('hypershot_accounts') || '{}'); }
+  catch (e) { return {}; }
+}
+function saveAccounts(accs) {
+  try { localStorage.setItem('hypershot_accounts', JSON.stringify(accs)); } catch (e) {}
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById('auth-tab-login').classList.toggle('active', mode === 'login');
+  document.getElementById('auth-tab-reg').classList.toggle('active', mode === 'register');
+  document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'LOGIN' : 'CREATE ACCOUNT';
+  document.getElementById('auth-error').textContent = '';
+}
+
+function submitAuth() {
+  const user = document.getElementById('auth-user').value.trim();
+  const pass = document.getElementById('auth-pass').value.trim();
+  const err = document.getElementById('auth-error');
+  if (user.length < 2) { err.textContent = 'Username must be at least 2 characters.'; return; }
+  if (pass.length < 3) { err.textContent = 'Password must be at least 3 characters.'; return; }
+
+  const accs = getAccounts();
+  if (authMode === 'register') {
+    if (accs[user.toLowerCase()]) { err.textContent = 'Username already taken. Try logging in.'; return; }
+    accs[user.toLowerCase()] = { name: user, pass: pass, xp: 350, kills: 0 };
+    saveAccounts(accs);
+    enterLobby(accs[user.toLowerCase()]);
+  } else {
+    const found = accs[user.toLowerCase()];
+    if (!found || found.pass !== pass) { err.textContent = 'Invalid username or password.'; return; }
+    enterLobby(found);
+  }
+}
+
+function playAsGuest() {
+  const guestNum = Math.floor(1000 + Math.random() * 9000);
+  enterLobby({ name: 'Guest_' + guestNum, xp: 350, kills: 0, guest: true });
+}
+
+function enterLobby(profile) {
+  currentUser = profile;
+  state.xp = profile.xp || 350;
+  state.kills = profile.kills || 0;
+  updateProfileUI();
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('menu-screen').classList.remove('hidden');
+}
+
+function logoutUser() {
+  currentUser = null;
+  document.getElementById('menu-screen').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('auth-pass').value = '';
+  document.getElementById('auth-error').textContent = '';
+}
+
+function updateProfileUI() {
+  if (!currentUser) return;
+  state.tier = Math.floor(state.xp / 1000) + 1;
+  const ranks = ['BRONZE I', 'SILVER II', 'GOLD III', 'PLATINUM', 'DIAMOND', 'NEMESIS'];
+  const rank = ranks[Math.min(ranks.length - 1, Math.floor(state.kills / 5))];
+  document.getElementById('prof-name').textContent = currentUser.name;
+  document.getElementById('prof-rank').textContent = rank;
+  document.getElementById('prof-kills').textContent = state.kills;
+  document.getElementById('bp-xp').textContent = state.xp % 1000;
+  document.getElementById('bp-tier').textContent = state.tier;
+  document.getElementById('bp-fill').style.width = ((state.xp % 1000) / 10) + '%';
+
+  if (!currentUser.guest) {
+    const accs = getAccounts();
+    if (accs[currentUser.name.toLowerCase()]) {
+      accs[currentUser.name.toLowerCase()].xp = state.xp;
+      accs[currentUser.name.toLowerCase()].kills = state.kills;
+      saveAccounts(accs);
+    }
+  }
+}
+
+// Build Menu UI
+const mapGrid = document.getElementById('map-grid');
+MAPS.forEach((m, i) => {
+  const d = document.createElement('div');
+  d.className = 'card' + (i === 0 ? ' selected' : '');
+  d.innerHTML = `<div class="title">${m.id}</div><div class="sub">Block Grid Arena</div>`;
+  d.onclick = () => {
+    document.querySelectorAll('#map-grid .card').forEach(c => c.classList.remove('selected'));
+    d.classList.add('selected');
+    state.map = m;
+  };
+  mapGrid.appendChild(d);
+});
+
+const wepGrid = document.getElementById('weapon-grid');
+WEAPONS.forEach((w, i) => {
+  const d = document.createElement('div');
+  d.className = 'card' + (i === 0 ? ' selected' : '');
+  d.innerHTML = `<div class="title">${w.name}</div><div class="sub">DMG: ${w.dmg}</div>`;
+  d.onclick = () => {
+    document.querySelectorAll('#weapon-grid .card').forEach(c => c.classList.remove('selected'));
+    d.classList.add('selected');
+    state.wepIdx = i;
+  };
+  wepGrid.appendChild(d);
+});
+
+const skinGrid = document.getElementById('skin-grid');
+SKINS.forEach((s, i) => {
+  const d = document.createElement('div');
+  d.className = 'card' + (i === 0 ? ' selected' : '');
+  d.innerHTML = `<div class="title" style="color:${s.color}">${s.name}</div><div class="sub">Weapon Wrap</div>`;
+  d.onclick = () => {
+    document.querySelectorAll('#skin-grid .card').forEach(c => c.classList.remove('selected'));
+    d.classList.add('selected');
+    state.skin = s;
+  };
+  skinGrid.appendChild(d);
+});
+
+function switchTab(t, btn) {
+  document.querySelectorAll('#menu-screen .nav-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['play', 'rooms', 'loadout', 'bp'].forEach(id => {
+    document.getElementById('tab-' + id).classList.toggle('hidden', id !== t);
+  });
+}
+
+function setMode(m) {
+  state.mode = m;
+  ['1v1', '3v3', '5v5'].forEach(id => document.getElementById('mode-' + id).classList.toggle('active', id === m));
+}
+
+function setDiff(d) {
+  state.diff = d;
+  ['easy', 'med', 'hard'].forEach(id => document.getElementById('diff-' + id).classList.toggle('active', id === d));
+}
+
+function createRoom() {
+  const code = Math.floor(1000 + Math.random() * 9000).toString();
+  state.roomCode = code;
+  document.getElementById('active-room-code').textContent = code;
+  document.getElementById('room-status-text').textContent = `Lobby Active • Map: ${state.map.id} • Mode: ${state.mode.toUpperCase()}`;
+  document.getElementById('created-room-box').classList.remove('hidden');
+}
+
+function joinByCode() {
+  const val = document.getElementById('join-code-input').value.trim();
+  const fb = document.getElementById('join-feedback');
+  if (!/^\d{4}$/.test(val)) {
+    fb.style.color = '#ff0055';
+    fb.textContent = 'Enter a valid 4-digit room code (e.g. 4829).';
+    return;
+  }
+  state.roomCode = val;
+  const mapPick = MAPS[parseInt(val, 10) % MAPS.length];
+  state.map = mapPick;
+  fb.style.color = '#00ff88';
+  fb.textContent = `Joined Room #${val} on ${mapPick.id}! Launching match...`;
+  setTimeout(startMatch, 600);
+}
+
+// 3D-Projected Block Arena Engine
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resize);
+resize();
+
+function generateArena() {
+  state.blocks = [];
+  const seed = state.map.id.length * 7 + (state.roomCode ? parseInt(state.roomCode, 10) : 13);
+  for (let i = 0; i < 14; i++) {
+    const angle = (i / 14) * Math.PI * 2;
+    const dist = 7 + ((i * seed) % 12);
+    state.blocks.push({
+      x: Math.cos(angle) * dist,
+      z: Math.sin(angle) * dist,
+      w: 2.2, h: 2.4 + (i % 3) * 1.1, d: 2.2
+    });
+  }
+}
+
+function spawnBots() {
+  state.bots = [];
+  const count = state.mode === '1v1' ? 1 : (state.mode === '3v3' ? 3 : 5);
+  const hpMap = { easy: 80, med: 100, hard: 130 };
+  for (let i = 0; i < count; i++) {
+    state.bots.push({
+      id: 'Bot_' + (i + 1),
+      x: (i - (count - 1) / 2) * 5,
+      z: -14 - (i % 2) * 4,
+      hp: hpMap[state.diff],
+      maxHp: hpMap[state.diff],
+      alive: true,
+      respawn: 0,
+      lastFire: 0
+    });
+  }
+}
+
+function startMatch() {
+  state.inGame = true;
+  state.score = { you: 0, enemy: 0 };
+  state.player = { x: 0, z: 14, y: 0, vy: 0, yaw: 0, pitch: 0, hp: 100, ammo: WEAPONS[state.wepIdx].mag, ads: false, recoil: 0 };
+  generateArena();
+  spawnBots();
+  document.getElementById('menu-screen').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('touch-controls').classList.remove('hidden');
+  document.getElementById('hud-map').textContent = state.map.id.toUpperCase();
+  document.getElementById('room-tag').textContent = state.roomCode ? `| ROOM #${state.roomCode}` : '';
+  updateHUD();
+  if (canvas.requestPointerLock && !('ontouchstart' in window)) {
+    canvas.requestPointerLock();
+  }
+}
+
+function exitToMenu() {
+  state.inGame = false;
+  if (document.exitPointerLock) document.exitPointerLock();
+  document.getElementById('menu-screen').classList.remove('hidden');
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('touch-controls').classList.add('hidden');
+  updateProfileUI();
+}
+
+function updateHUD() {
+  const w = WEAPONS[state.wepIdx];
+  const pName = currentUser ? currentUser.name.toUpperCase() : 'YOU';
+  document.getElementById('hud-hp').textContent = Math.max(0, Math.ceil(state.player.hp));
+  document.getElementById('hud-wep').textContent = w.name.toUpperCase();
+  document.getElementById('hud-ammo').textContent = w.melee ? 'INF' : state.player.ammo;
+  document.getElementById('hud-score').textContent = `${pName} ${state.score.you} - ${state.score.enemy} ENEMY`;
+}
+
+function addKillfeed(msg) {
+  const kf = document.getElementById('killfeed');
+  const item = document.createElement('div');
+  item.className = 'kf-item';
+  item.textContent = msg;
+  kf.prepend(item);
+  setTimeout(() => item.remove(), 3500);
+}
+
+// Controls (Keyboard/Mouse + Touch)
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (!state.inGame) return;
+  if (e.code === 'Digit1') swapWeapon(0);
+  if (e.code === 'Digit2') swapWeapon(1);
+  if (e.code === 'Digit3') swapWeapon(2);
+  if (e.code === 'Digit4') swapWeapon(3);
+  if (e.code === 'KeyR') reloadWeapon();
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+window.addEventListener('mousemove', e => {
+  if (!state.inGame || document.pointerLockElement !== canvas) return;
+  state.player.yaw -= e.movementX * 0.0025;
+  state.player.pitch = Math.max(-0.6, Math.min(0.6, state.player.pitch - e.movementY * 0.002));
+});
+window.addEventListener('mousedown', e => {
+  if (!state.inGame) return;
+  if (document.pointerLockElement !== canvas && !('ontouchstart' in window)) canvas.requestPointerLock();
+  if (e.button === 0) fireWeapon();
+  if (e.button === 2) state.player.ads = true;
+});
+window.addEventListener('mouseup', e => { if (e.button === 2) state.player.ads = false; });
+window.addEventListener('contextmenu', e => e.preventDefault());
+
+// Touch Joystick & Buttons
+let joyVec = { x: 0, y: 0 }, joyTouchId = null, lookTouchId = null, lastLook = { x: 0, y: 0 };
+const joyZone = document.getElementById('joy-zone');
+const joyKnob = document.getElementById('joy-knob');
+joyZone.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  joyTouchId = t.identifier;
+  moveJoy(t);
+});
+joyZone.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (let t of e.changedTouches) if (t.identifier === joyTouchId) moveJoy(t);
+});
+joyZone.addEventListener('touchend', e => {
+  for (let t of e.changedTouches) if (t.identifier === joyTouchId) {
+    joyTouchId = null; joyVec = { x: 0, y: 0 };
+    joyKnob.style.transform = 'translate(0px, 0px)';
+  }
+});
+function moveJoy(t) {
+  const rect = joyZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  let dx = t.clientX - cx, dy = t.clientY - cy;
+  const dist = Math.hypot(dx, dy), max = 42;
+  if (dist > max) { dx = (dx / dist) * max; dy = (dy / dist) * max; }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyVec = { x: dx / max, y: dy / max };
+}
+
+const lookZone = document.getElementById('look-zone');
+lookZone.addEventListener('touchstart', e => {
+  const t = e.changedTouches[0];
+  lookTouchId = t.identifier;
+  lastLook = { x: t.clientX, y: t.clientY };
+});
+lookZone.addEventListener('touchmove', e => {
+  for (let t of e.changedTouches) if (t.identifier === lookTouchId) {
+    state.player.yaw -= (t.clientX - lastLook.x) * 0.006;
+    state.player.pitch = Math.max(-0.6, Math.min(0.6, state.player.pitch - (t.clientY - lastLook.y) * 0.005));
+    lastLook = { x: t.clientX, y: t.clientY };
+  }
+});
+lookZone.addEventListener('touchend', e => {
+  for (let t of e.changedTouches) if (t.identifier === lookTouchId) lookTouchId = null;
+});
+
+document.getElementById('btn-fire').addEventListener('touchstart', e => { e.preventDefault(); fireWeapon(); });
+document.getElementById('btn-ads').addEventListener('touchstart', e => { e.preventDefault(); state.player.ads = !state.player.ads; });
+document.getElementById('btn-jump').addEventListener('touchstart', e => { e.preventDefault(); if (state.player.y === 0) state.player.vy = 0.22; });
+document.getElementById('btn-swap').addEventListener('touchstart', e => { e.preventDefault(); swapWeapon((state.wepIdx + 1) % WEAPONS.length); });
+document.getElementById('btn-reload').addEventListener('touchstart', e => { e.preventDefault(); reloadWeapon(); });
+
+function swapWeapon(idx) {
+  state.wepIdx = idx;
+  state.player.ammo = WEAPONS[idx].mag;
+  updateHUD();
+}
+function reloadWeapon() {
+  state.player.ammo = WEAPONS[state.wepIdx].mag;
+  updateHUD();
+}
+
+function fireWeapon() {
+  const now = performance.now();
+  const w = WEAPONS[state.wepIdx];
+  if (now - state.lastShot < w.rate) return;
+  if (!w.melee && state.player.ammo <= 0) { reloadWeapon(); return; }
+  state.lastShot = now;
+  if (!w.melee) state.player.ammo--;
+  state.player.recoil = 14;
+  updateHUD();
+
+  const sin = Math.sin(state.player.yaw), cos = Math.cos(state.player.yaw);
+  let bestBot = null, bestDist = w.melee ? 4.5 : 55;
+  state.bots.forEach(b => {
+    if (!b.alive) return;
+    const dx = b.x - state.player.x, dz = b.z - state.player.z;
+    const forward = -dx * sin - dz * cos;
+    const right = dx * cos - dz * sin;
+    if (forward > 0 && forward < bestDist && Math.abs(right) < (state.player.ads ? 0.95 : 1.15)) {
+      bestDist = forward;
+      bestBot = b;
+    }
+  });
+
+  if (bestBot) {
+    bestBot.hp -= w.dmg;
+    const hm = document.getElementById('hitmarker');
+    hm.style.opacity = 1;
+    setTimeout(() => hm.style.opacity = 0, 120);
+    if (bestBot.hp <= 0) {
+      bestBot.alive = false;
+      bestBot.respawn = now + 3000;
+      state.score.you++;
+      state.kills++;
+      state.xp += 150;
+      updateProfileUI();
+      const pName = currentUser ? currentUser.name : 'You';
+      addKillfeed(`${pName} [${w.name}] ${bestBot.id}`);
+      updateHUD();
+    }
+  }
+}
+
+// Main Loop & First-Person 3D Renderer
+function loop() {
+  requestAnimationFrame(loop);
+  if (!state.inGame) return;
+
+  const p = state.player;
+  const speed = p.ads ? 0.08 : 0.14;
+  let moveF = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0) - joyVec.y;
+  let moveR = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0) + joyVec.x;
+  const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
+  p.x += (-sin * moveF + cos * moveR) * speed;
+  p.z += (-cos * moveF - sin * moveR) * speed;
+  p.x = Math.max(-23, Math.min(23, p.x));
+  p.z = Math.max(-23, Math.min(23, p.z));
+
+  if (keys['Space'] && p.y === 0) p.vy = 0.22;
+  p.y += p.vy;
+  if (p.y > 0) p.vy -= 0.012;
+  else { p.y = 0; p.vy = 0; }
+  p.recoil *= 0.8;
+
+  // Update Bots
+  const now = performance.now();
+  const botDmg = state.diff === 'easy' ? 6 : (state.diff === 'med' ? 11 : 17);
+  state.bots.forEach(b => {
+    if (!b.alive) {
+      if (now > b.respawn) {
+        b.alive = true; b.hp = b.maxHp;
+        b.x = (Math.random() - 0.5) * 30; b.z = -15 - Math.random() * 6;
+      }
+      return;
+    }
+    const dx = p.x - b.x, dz = p.z - b.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 5) {
+      b.x += (dx / dist) * 0.045;
+      b.z += (dz / dist) * 0.045;
+    }
+    if (dist < 22 && now - b.lastFire > 1400) {
+      b.lastFire = now;
+      if (Math.random() < 0.45) {
+        p.hp -= botDmg;
+        if (p.hp <= 0) {
+          p.hp = 100; p.x = 0; p.z = 14;
+          state.score.enemy++;
+          const pName = currentUser ? currentUser.name : 'You';
+          addKillfeed(`${b.id} eliminated ${pName}`);
+        }
+        updateHUD();
+      }
+    }
+  });
+
+  // Render Sky & Square-Grid Floor
+  const W = canvas.width, H = canvas.height;
+  const horizon = H * 0.5 + p.pitch * H * 0.6;
+  ctx.fillStyle = state.map.sky;
+  ctx.fillRect(0, 0, W, horizon);
+  ctx.fillStyle = state.map.floor;
+  ctx.fillRect(0, horizon, W, H - horizon);
+
+  const fov = (p.ads ? 520 : 380) * (W / 800);
+  const camY = 1.6 + p.y;
+
+  function project(wx, wy, wz) {
+    const dx = wx - p.x, dz = wz - p.z;
+    const rx = dx * cos - dz * sin;
+    const rz = -dx * sin - dz * cos;
+    if (rz <= 0.2) return null;
+    return {
+      x: W * 0.5 + (rx / rz) * fov,
+      y: horizon - ((wy - camY) / rz) * fov,
+      z: rz
+    };
+  }
+
+  // Draw Square Grid Lines on Floor
+  ctx.strokeStyle = state.map.grid;
+  ctx.lineWidth = 1;
+  for (let g = -24; g <= 24; g += 4) {
+    const a1 = project(g, 0, -24), a2 = project(g, 0, 24);
+    if (a1 && a2) { ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke(); }
+    const b1 = project(-24, 0, g), b2 = project(24, 0, g);
+    if (b1 && b2) { ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); }
+  }
+
+  // Collect renderables sorted back-to-front
+  const renderList = [];
+  state.blocks.forEach(bl => {
+    const c = project(bl.x, 0, bl.z);
+    if (c) renderList.push({ type: 'block', z: c.z, obj: bl });
+  });
+  state.bots.forEach(b => {
+    if (!b.alive) return;
+    const c = project(b.x, 0, b.z);
+    if (c) renderList.push({ type: 'bot', z: c.z, obj: b });
+  });
+  renderList.sort((a, b) => b.z - a.z);
+
+  renderList.forEach(item => {
+    if (item.type === 'block') {
+      const bl = item.obj;
+      const pBot = project(bl.x, 0, bl.z);
+      const pTop = project(bl.x, bl.h, bl.z);
+      if (!pBot || !pTop) return;
+      const wPx = (bl.w / pBot.z) * fov;
+      const hPx = pBot.y - pTop.y;
+      ctx.fillStyle = state.map.wall;
+      ctx.fillRect(pBot.x - wPx / 2, pTop.y, wPx, hPx);
+      ctx.strokeStyle = state.map.accent;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pBot.x - wPx / 2, pTop.y, wPx, hPx);
+    } else {
+      const b = item.obj;
+      const pFeet = project(b.x, 0, b.z);
+      const pHead = project(b.x, 2.0, b.z);
+      if (!pFeet || !pHead) return;
+      const h = pFeet.y - pHead.y;
+      const w = h * 0.48;
+      ctx.fillStyle = '#ff0055';
+      ctx.fillRect(pFeet.x - w / 2, pHead.y + h * 0.28, w, h * 0.44);
+      ctx.fillStyle = '#1d2d44';
+      ctx.fillRect(pFeet.x - w * 0.45, pHead.y + h * 0.72, w * 0.4, h * 0.28);
+      ctx.fillRect(pFeet.x + w * 0.05, pHead.y + h * 0.72, w * 0.4, h * 0.28);
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(pFeet.x - w * 0.34, pHead.y, w * 0.68, h * 0.26);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(pFeet.x - w * 0.6, pHead.y - 12, w * 1.2, 5);
+      ctx.fillStyle = '#00ff88';
+      ctx.fillRect(pFeet.x - w * 0.6, pHead.y - 12, w * 1.2 * (b.hp / b.maxHp), 5);
+    }
+  });
+
+  // First-Person Weapon Viewmodel
+  const wx = p.ads ? W * 0.5 - 22 : W * 0.68;
+  const wy = H * 0.68 + p.recoil;
+  ctx.fillStyle = '#1b2230';
+  ctx.fillRect(wx, wy, 44, 160);
+  ctx.fillStyle = state.skin.color;
+  ctx.fillRect(wx + 6, wy + 12, 32, 95);
+  ctx.fillStyle = '#00f0ff';
+  ctx.fillRect(wx + 16, wy - 14, 12, 24);
+}
+loop();
+</script>
+</body>
+</html>
