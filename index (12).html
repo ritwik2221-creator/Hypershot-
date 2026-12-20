@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>HYPERSHOT — 3D Arena Duels</title>
+<style>
+:root{--bg:#0b0f19;--panel:rgba(16,22,38,.92);--card:rgba(255,255,255,.06);--acc:#00f0ff;--acc2:#ff2a6d;--txt:#f1f5f9;--mut:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;user-select:none}
+body{background:var(--bg);color:var(--txt);overflow:hidden;height:100vh;width:100vw}
+canvas{display:block;position:fixed;inset:0;z-index:0}
+.ov{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(7,10,18,.78);backdrop-filter:blur(6px)}
+.hide{display:none!important}
+.box{background:var(--panel);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.btn{background:linear-gradient(135deg,var(--acc),#0088ff);color:#04101c;font-weight:800;border:none;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:13px;transition:.15s}
+.btn:active{transform:scale(.96)}
+.btn2{background:var(--card);color:var(--txt);border:1px solid rgba(255,255,255,.15);font-weight:700;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:12px}
+.btnR{background:linear-gradient(135deg,#ff2a6d,#ff6b00);color:#fff}
+.btnG{background:linear-gradient(135deg,#ffd700,#ff9900);color:#1a1000}
+input,select,textarea{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:8px;padding:8px 10px;font-size:13px;outline:none}
+/* Lobby */
+#lobby{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column}
+.topbar{height:48px;background:rgba(10,14,26,.9);border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:10px}
+.brand{font-weight:900;font-size:18px;letter-spacing:1px;color:var(--acc)}
+.yt{font-size:11px;color:#ff4d4d;font-weight:700;background:rgba(255,0,0,.14);padding:3px 8px;border-radius:20px}
+.stats{display:flex;gap:10px;align-items:center;font-size:12px;font-weight:700}
+.pill{background:var(--card);padding:4px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.1)}
+.main{flex:1;display:flex;overflow:hidden}
+.side{width:142px;background:rgba(10,14,26,.88);border-right:1px solid rgba(255,255,255,.1);overflow-y:auto;padding:8px 6px;display:flex;flex-direction:column;gap:4px}
+.nav{background:transparent;color:var(--mut);border:none;text-align:left;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px}
+.nav.act,.nav:hover{background:rgba(0,240,255,.14);color:var(--acc)}
+.content{flex:1;overflow-y:auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;margin-top:10px}
+.card{background:var(--panel);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* Studio Grid */
+#sGrid{display:grid;grid-template-columns:repeat(10,24px);gap:2px;background:#000;padding:4px;border-radius:8px;width:max-content}
+.cell{width:24px;height:24px;background:#1e293b;border-radius:3px;cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center}
+.cell.b1{background:var(--acc);color:#000;font-weight:900}
+.cell.b2{background:#ffd700;color:#000;font-weight:900}
+.cell.b3{background:#ff2a6d;color:#fff;font-weight:900}
+/* HUD */
+#hud{position:fixed;inset:0;z-index:4;pointer-events:none}
+#xhair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;pointer-events:none}
+#xhair::before,#xhair::after{content:'';position:absolute;background:var(--xh,#00f0ff)}
+#xhair::before{left:6px;top:0;width:2px;height:14px}
+#xhair::after{top:6px;left:0;height:2px;width:14px}
+.hudTop{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:14px;background:rgba(0,0,0,.6);padding:6px 16px;border-radius:20px;font-weight:800;font-size:13px}
+.hudBot{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:rgba(0,0,0,.65);padding:8px 16px;border-radius:14px;font-weight:800;pointer-events:auto}
+#chatBox{position:fixed;top:54px;left:10px;width:230px;background:rgba(0,0,0,.55);border-radius:8px;padding:6px;font-size:11px;pointer-events:auto}
+#chatLog{max-height:85px;overflow-y:auto;margin-bottom:4px;line-height:1.3}
+/* Touch */
+#touch{position:fixed;inset:0;z-index:6;pointer-events:none}
+#joyBase{position:fixed;left:22px;bottom:28px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);pointer-events:auto}
+#joyStick{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:var(--acc);opacity:.8}
+.tbtn{position:fixed;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(15,23,42,.75);color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center}
+#bFire{right:24px;bottom:34px;width:72px;height:72px;background:rgba(255,42,109,.75)}
+#bJump{right:108px;bottom:30px;width:54px;height:54px}
+#bAds{right:28px;bottom:118px;width:52px;height:52px}
+#bAwk{right:102px;bottom:98px;width:56px;height:56px;background:rgba(255,215,0,.75);color:#000}
+#bSwap{right:168px;bottom:34px;width:48px;height:48px}
+/* Cutscene */
+#cut{position:fixed;inset:0;z-index:30;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.barT,.barB{position:fixed;left:0;right:0;height:14vh;background:#000;z-index:32}
+.barT{top:0}.barB{bottom:0}
+#cutCv{position:fixed;inset:0;z-index:31}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- LOGIN -->
+<div id="loginOv" class="ov">
+  <div class="box" style="width:330px;text-align:center">
+    <div class="brand" style="font-size:26px">HYPERSHOT</div>
+    <div class="yt" style="display:inline-block;margin:6px 0 12px">Made by @deadeyegames300 on YouTube</div>
+    <input id="uIn" placeholder="Username" style="width:100%;margin-bottom:8px">
+    <input id="pIn" type="password" placeholder="Password" style="width:100%;margin-bottom:10px">
+    <div class="row" style="justify-content:center">
+      <button class="btn" onclick="doLogin(false)">Login / Register</button>
+      <button class="btn2" onclick="doLogin(true)">Play as Guest</button>
+    </div>
+  </div>
+</div>
+
+<!-- WELCOME ANIMATION -->
+<div id="welOv" class="ov hide" style="flex-direction:column;background:#050811">
+  <div style="font-size:13px;color:var(--acc);letter-spacing:3px;font-weight:800">SYSTEM ONLINE</div>
+  <div id="welTxt" style="font-size:32px;font-weight:900;margin:8px 0">WELCOME!</div>
+  <div class="yt">Made by @deadeyegames300 on YouTube</div>
+  <div style="width:220px;height:6px;background:#1e293b;border-radius:4px;overflow:hidden;margin-top:16px">
+    <div id="welBar" style="width:0%;height:100%;background:var(--acc);transition:width 1.1s"></div>
+  </div>
+</div>
+
+<!-- CUTSCENE OVERLAY (NO LYRICS/TEXT) -->
+<div id="cut" class="hide">
+  <div class="barT"></div>
+  <canvas id="cutCv"></canvas>
+  <div class="barB"></div>
+</div>
+
+<!-- DAILY REWARD POPUP -->
+<div id="dailyOv" class="ov hide">
+  <div class="box" style="text-align:center;width:280px">
+    <h3>🎁 DAILY REWARD</h3>
+    <p style="font-size:13px;color:var(--mut);margin:8px 0">Claim +150 Coins & +100 Battle Pass XP!</p>
+    <button class="btn btnG" onclick="claimDaily()">Claim Reward</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="hide">
+  <div class="topbar">
+    <div class="row">
+      <span class="brand">HYPERSHOT</span>
+      <span class="yt">Made by @deadeyegames300 on YouTube</span>
+    </div>
+    <div class="stats">
+      <span id="uTag" class="pill">Player</span>
+      <span class="pill">LV <b id="lvTxt">1</b></span>
+      <span class="pill">🪙 <b id="coinTxt">100</b></span>
+      <button class="btn2" onclick="openDaily()">🎁 Daily</button>
+      <button class="btn2" onclick="location.reload()">Log out</button>
+    </div>
+  </div>
+  <div class="main">
+    <div class="side" id="navBar"></div>
+    <div class="content" id="tabBody"></div>
+  </div>
+</div>
+
+<!-- IN-MATCH HUD -->
+<div id="hud" class="hide">
+  <div id="xhair"></div>
+  <div class="hudTop">
+    <span id="hMode">1v1 DUEL</span>
+    <span>ROUND <b id="hRnd">1</b>/5</span>
+    <span>K: <b id="hK">0</b> | D: <b id="hD">0</b></span>
+    <span id="hFps" class="hide">60 FPS</span>
+    <button class="btn2" style="pointer-events:auto;padding:2px 8px" onclick="leaveMatch()">Leave</button>
+  </div>
+  <div id="chatBox">
+    <div id="chatLog"></div>
+    <div class="row" style="gap:4px">
+      <input id="chatIn" placeholder="Chat or ;bombbox" style="flex:1;padding:4px 6px;font-size:11px" onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn" style="padding:4px 8px;font-size:11px" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+  <div class="hudBot">
+    <span>❤️ <b id="hHp">100</b></span>
+    <button class="btn2" onclick="setWep(0)">1:AR</button>
+    <button class="btn2" onclick="setWep(1)">2:Shotgun</button>
+    <button class="btn2" onclick="setWep(2)">3:Sniper</button>
+    <button class="btn2" onclick="setWep(3)">4:Katana</button>
+    <button class="btn btnG" onclick="triggerAwaken()">⚡ AWAKEN (V)</button>
+  </div>
+</div>
+
+<!-- TOUCH CONTROLS -->
+<div id="touch" class="hide">
+  <div id="joyBase"><div id="joyStick"></div></div>
+  <div id="bFire" class="tbtn">FIRE</div>
+  <div id="bJump" class="tbtn">JUMP</div>
+  <div id="bAds" class="tbtn">ADS</div>
+  <div id="bAwk" class="tbtn">AWK</div>
+  <div id="bSwap" class="tbtn">SWAP</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const MAPS=[
+  {n:"Neon Cyber Arena",sky:"#090d1a",fl:"#16213e",wl:"#00f0ff",b:[[0,0,4],[4,4,3],[-4,-4,3],[5,-5,2],[-5,5,2]]},
+  {n:"Sunset Rooftop",sky:"#2b102f",fl:"#3d1e38",wl:"#ff6b35",b:[[3,0,2],[-3,0,2],[0,4,3],[0,-4,3]]},
+  {n:"Crossroads",sky:"#1b263b",fl:"#2b2d42",wl:"#ef233c",b:[[4,4,4],[-4,4,4],[4,-4,4],[-4,-4,4]]},
+  {n:"Construction",sky:"#22223b",fl:"#4a4e69",wl:"#fca311",b:[[0,0,5],[3,3,2],[-3,-3,2],[6,0,3],[-6,0,3]]},
+  {n:"Big Splash",sky:"#003566",fl:"#0077b6",wl:"#90e0ef",b:[[2,2,2],[-2,-2,2],[5,-3,3],[-5,3,3]]},
+  {n:"Backrooms",sky:"#3d3511",fl:"#6b5e22",wl:"#d4c159",b:[[3,2,3],[-3,2,3],[3,-2,3],[-3,-2,3],[0,5,3]]},
+  {n:"Station",sky:"#141414",fl:"#2a2a2a",wl:"#a8dadc",b:[[0,4,3],[0,-4,3],[5,0,2],[-5,0,2]]},
+  {n:"Graveyard",sky:"#0d131a",fl:"#1c252c",wl:"#6c757d",b:[[2,3,2],[-2,3,2],[4,-2,3],[-4,-2,3],[0,0,2]]},
+  {n:"Iceberg",sky:"#023e8a",fl:"#caf0f8",wl:"#48cae4",b:[[0,0,3],[4,0,2],[-4,0,2],[0,4,2],[0,-4,2]]},
+  {n:"Onyx Temple",sky:"#10002b",fl:"#240046",wl:"#9d4edd",b:[[3,3,4],[-3,-3,4],[3,-3,2],[-3,3,2]]}
+];
+const AWAKS=[
+  {id:"volt",n:"Volt Surge",r:"RARE",c:"#00f0ff",dmg:90,desc:"Electric dash + 90 AoE shockwave"},
+  {id:"titan",n:"Iron Titan",r:"RARE",c:"#94a3b8",dmg:110,desc:"+80 HP heal + 110 AoE slam"},
+  {id:"venom",n:"Venom Fang",r:"EPIC",c:"#22c55e",dmg:120,desc:"Toxic blast (120 DMG) + speed surge"},
+  {id:"zero",n:"Absolute Zero",r:"EPIC",c:"#38bdf8",dmg:100,desc:"Freezes bots for 3.5s + 100 DMG"},
+  {id:"void",n:"Void Phantom",r:"LEGENDARY",c:"#a855f7",dmg:150,desc:"Void blink + 150 AoE rift"},
+  {id:"ace",n:"Ace's Flame Emperor",r:"MYTHIC",c:"#ff5500",dmg:220,desc:"Solar fireball explosion (220 AoE DMG)"},
+  {id:"luffy",n:"Luffy's Gear 5 Nika",r:"MYTHIC",c:"#ffd700",dmg:260,desc:"Mega sky leap + 260 AoE shockwave"},
+  {id:"shadow",n:"Shadow's Chaos Control",r:"SECRET",c:"#ff0044",dmg:350,desc:"Stops time 4.5s + 350 Chaos Spear"}
+];
+const SKINS=[
+  {n:"Default Steel",c:"#94a3b8"},{n:"Cyber Neon",c:"#00f0ff"},{n:"Crimson Dragon",c:"#ff2a6d"},
+  {n:"24K Gold",c:"#ffd700"},{n:"Emerald Venom",c:"#22c55e"},{n:"@deadeyegames300 Mythic",c:"#a855f7"}
+];
+
+let S=JSON.parse(localStorage.getItem("hs_save")||"null")||{
+  user:"Player",pass:"",coins:200,xp:0,kills:0,wins:0,
+  awaks:["volt"],eqAwak:"volt",skins:["Default Steel"],eqSkin:"Default Steel",
+  friends:["@deadeyegames300","RivalBot"],vips:[],feedback:[],customMaps:[],
+  cfg:{sens:1,fov:75,autofire:false,fps:false,xh:"#00f0ff",touch:true},
+  admin:false,god:false,infAmmo:false,fly:false,vipEvent:false
+};
+const save=()=>localStorage.setItem("hs_save",JSON.stringify(S));
+
+let curTab="PLAY",curMap=0,roomCode="",inMatch=false,round=1,mk=0,md=0,hp=100,wep=0,freezeT=0;
+const TABS=[
+  ["PLAY","▶ Play"],["SERVERS","🌐 Servers"],["LOADOUT","🔫 Loadout"],["LOCKER","🎨 Locker"],
+  ["PASS","🎟 Battle Pass"],["CASES","🎁 Cases"],["AWAKEN","✨ Awaken"],["STUDIO","🛠 Studio"],
+  ["RANKS","🏆 Ranks"],["FRIENDS","👥 Friends"],["FEEDBACK","💬 Feedback"],["SETTINGS","⚙ Settings"],["ADMIN","🛡 Admin"]
+];
+
+// THREE.JS ENGINE
+const cv=document.getElementById("game");
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(S.cfg.fov,innerWidth/innerHeight,0.1,200);
+scene.add(new THREE.AmbientLight(0xffffff,0.7));
+const dirL=new THREE.DirectionalLight(0xffffff,0.8);dirL.position.set(10,20,10);scene.add(dirL);
+
+let arenaGrp=new THREE.Group(),bots=[],bullets=[],keysArr=[];
+scene.add(arenaGrp);
+
+// Viewmodel Gun
+const gunGrp=new THREE.Group();
+const gunMesh=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.16,0.55),new THREE.MeshStandardMaterial({color:0x00f0ff}));
+gunMesh.position.set(0.28,-0.24,-0.45);
+gunGrp.add(gunMesh);
+camera.add(gunGrp);
+scene.add(camera);
+
+function getAllMaps(){return [...MAPS,...S.customMaps];}
+
+function buildArena(idx){
+  const m=getAllMaps()[idx]||MAPS[0];
+  scene.background=new THREE.Color(m.sky);
+  document.documentElement.style.setProperty("--acc",m.wl);
+  while(arenaGrp.children.length)arenaGrp.remove(arenaGrp.children[0]);
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(28,0.5,28),new THREE.MeshStandardMaterial({color:m.fl}));
+  fl.position.y=-0.25;arenaGrp.add(fl);
+  const grid=new THREE.GridHelper(28,14,m.wl,0x222233);grid.position.y=0.01;arenaGrp.add(grid);
+  const bMat=new THREE.MeshStandardMaterial({color:m.wl});
+  (m.b||[]).forEach(([x,z,h])=>{
+    const box=new THREE.Mesh(new THREE.BoxGeometry(2,h,2),bMat);
+    box.position.set(x,h/2,z);arenaGrp.add(box);
+  });
+  spawnBots(2);
+}
+
+function spawnBots(n){
+  bots.forEach(b=>arenaGrp.remove(b.m));bots=[];
+  for(let i=0;i<n;i++){
+    const g=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.4,0.6),new THREE.MeshStandardMaterial({color:0xff2a6d}));
+    body.position.y=0.7;g.add(body);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.6,0.6),new THREE.MeshStandardMaterial({color:0xffd166}));
+    head.position.y=1.7;g.add(head);
+    const bgun=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.15,0.6),new THREE.MeshStandardMaterial({color:0x111111}));
+    bgun.position.set(0.5,1.1,0.3);g.add(bgun);
+    g.position.set((i%2?6:-6),(0),(i>1?6:-6));
+    arenaGrp.add(g);
+    bots.push({m:g,hp:100,vy:0,cd:1+Math.random(),dir:1});
+  }
+}
+
+// LOGIN & WELCOME
+function doLogin(guest){
+  const u=document.getElementById("uIn").value.trim();
+  const p=document.getElementById("pIn").value;
+  if(!guest && u){
+    if(S.user===u && S.pass && S.pass!==p)return alert("Wrong password for "+u);
+    S.user=u;S.pass=p;
+  }else if(guest){S.user="Guest_"+Math.floor(100+Math.random()*900);}
+  save();
+  document.getElementById("loginOv").classList.add("hide");
+  const w=document.getElementById("welOv");
+  document.getElementById("welTxt").textContent="WELCOME, "+S.user.toUpperCase()+"!";
+  w.classList.remove("hide");
+  setTimeout(()=>document.getElementById("welBar").style.width="100%",50);
+  setTimeout(()=>{
+    w.classList.add("hide");
+    document.getElementById("lobby").classList.remove("hide");
+    renderNav();renderTab();
+  },1350);
+}
+
+function openDaily(){document.getElementById("dailyOv").classList.remove("hide");}
+function claimDaily(){
+  S.coins+=150;S.xp+=100;save();
+  document.getElementById("dailyOv").classList.add("hide");
+  updateTop();
+}
+function updateTop(){
+  document.getElementById("uTag").textContent=(S.admin?"👑 ":"")+S.user;
+  document.getElementById("lvTxt").textContent=1+Math.floor(S.xp/250);
+  document.getElementById("coinTxt").textContent=S.coins;
+  const sk=SKINS.find(x=>x.n===S.eqSkin)||SKINS[0];
+  gunMesh.material.color.set(sk.c);
+}
+
+// NAVIGATION & TABS
+function renderNav(){
+  updateTop();
+  const nb=document.getElementById("navBar");
+  nb.innerHTML=TABS.map(([id,lbl])=>`<button class="nav ${curTab===id?'act':''}" onclick="curTab='${id}';renderNav();renderTab()">${lbl}</button>`).join("");
+}
+
+function renderTab(){
+  const b=document.getElementById("tabBody");
+  const maps=getAllMaps();
+  if(curTab==="PLAY"){
+    b.innerHTML=`<h2>▶ Arena Duel</h2>
+    <div class="grid">
+      <div class="card"><h3>⚡ Quick Match</h3><p style="font-size:12px;color:var(--mut);margin:6px 0">Fast 1v1 or 2v2 block duel</p>
+        <select id="modeSel" style="width:100%;margin-bottom:8px"><option value="1v1">1 v 1 Duel</option><option value="2v2">2 v 2 Team</option><option value="Arcade">🎮 Arcade Chaos</option></select>
+        <button class="btn" style="width:100%" onclick="startMatch()">▶ Play Now</button>
+      </div>
+      <div class="card"><h3>🗺 Select Arena</h3><p style="font-size:12px;color:var(--mut);margin:6px 0">Changes live menu background</p>
+        <select style="width:100%" onchange="curMap=+this.value;buildArena(curMap)">
+          ${maps.map((m,i)=>`<option value="${i}" ${i===curMap?'selected':''}>${m.n}</option>`).join("")}
+        </select>
+      </div>
+      <div class="card"><h3>📊 Career Stats</h3><p style="font-size:12px;margin-top:6px">Kills: <b>${S.kills}</b><br>Wins: <b>${S.wins}</b><br>Awakening: <b>${S.eqAwak}</b></p></div>
+    </div>`;
+  }else if(curTab==="SERVERS"){
+    b.innerHTML=`<h2>🌐 Custom Rooms & Join Codes</h2>
+    <div class="grid">
+      <div class="card"><h3>1. Create a Room</h3><p style="font-size:12px;color:var(--mut);margin:6px 0">Generate a 4-digit join code</p>
+        <button class="btn" onclick="roomCode=''+(1000+Math.floor(Math.random()*9000));renderTab()">+ Create Room</button>
+        ${roomCode?`<div style="margin-top:10px;font-size:20px;font-weight:900;color:var(--acc)">CODE: ${roomCode}</div><button class="btn btnG" style="margin-top:6px" onclick="startMatch()">Start Room</button>`:""}
+      </div>
+      <div class="card"><h3>2. Join a Room</h3><p style="font-size:12px;color:var(--mut);margin:6px 0">Enter friend's 4-digit code</p>
+        <input id="joinIn" placeholder="e.g. 4821" maxlength="4" style="width:100%;margin-bottom:8px">
+        <button class="btn" style="width:100%" onclick="const c=document.getElementById('joinIn').value;if(c.length===4){roomCode=c;startMatch();}else alert('Enter 4-digit code')">Join Room</button>
+      </div>
+    </div>`;
+  }else if(curTab==="LOADOUT"||curTab==="LOCKER"){
+    b.innerHTML=`<h2>🔫 Loadout & Locker Skins</h2><p style="font-size:12px;color:var(--mut)">Equip unlocked weapon skins across all weapons.</p>
+    <div class="grid">${SKINS.map(s=>{
+      const own=S.skins.includes(s.n);
+      return `<div class="card"><div style="height:24px;border-radius:6px;background:${s.c};margin-bottom:6px"></div><b>${s.n}</b><br>
+      ${own?`<button class="btn" style="margin-top:6px" onclick="S.eqSkin='${s.n}';save();updateTop();renderTab()">${S.eqSkin===s.n?'Equipped':'Equip'}</button>`:`<span style="font-size:11px;color:var(--mut)">Locked (Open Cases)</span>`}</div>`;
+    }).join("")}</div>`;
+  }else if(curTab==="CASES"){
+    b.innerHTML=`<h2>🎁 Weapon Cases</h2><p style="font-size:12px;color:var(--mut)">Open a case for 75 Coins to unlock weapon skins!</p>
+    <div class="card" style="max-width:300px;margin-top:10px"><h3>Cyber Weapon Case</h3><p style="font-size:12px;margin:6px 0">Cost: <b>75 Coins</b></p>
+    <button class="btn btnG" onclick="openCase()">Open Case (75 🪙)</button><div id="caseRes" style="margin-top:8px;font-weight:800"></div></div>`;
+  }else if(curTab==="AWAKEN"){
+    b.innerHTML=`<h2>✨ Awakenings (100 🪙 Crate)</h2>
+    <div class="row" style="margin:8px 0"><button class="btn btnG" onclick="spinAwak()">🎲 Roll Awakening Crate (100 🪙)</button><span style="font-size:12px;color:var(--mut)">Rarest: Shadow's Chaos Control, Ace & Luffy!</span></div>
+    <div class="grid">${AWAKS.map(a=>{
+      const own=S.awaks.includes(a.id);
+      return `<div class="card" style="border-color:${a.c}"><span style="font-size:10px;font-weight:900;color:${a.c}">${a.r}</span><h4>${a.n}</h4><p style="font-size:11px;color:var(--mut);margin:4px 0">${a.desc}</p>
+      ${own?`<button class="btn" onclick="S.eqAwak='${a.id}';save();renderTab()">${S.eqAwak===a.id?'Equipped':'Equip'}</button>`:`<span style="font-size:11px;color:var(--mut)">Locked</span>`}</div>`;
+    }).join("")}</div>`;
+  }else if(curTab==="PASS"){
+    const tier=Math.floor(S.xp/250);
+    b.innerHTML=`<h2>🎟 Battle Pass (Tier ${tier})</h2><p style="font-size:12px;color:var(--mut)">250 XP per tier · +40 XP per win · Daily Quests auto-complete!</p>
+    <div class="grid">
+      <div class="card"><b>Daily Quest: Eliminate 5 Bots</b><p style="font-size:12px;margin:4px 0">Progress: ${Math.min(5,S.kills)}/5 (+150 XP)</p></div>
+      <div class="card"><b>Weekly Quest: Win 3 Duels</b><p style="font-size:12px;margin:4px 0">Progress: ${Math.min(3,S.wins)}/3 (+300 XP)</p></div>
+      <div class="card"><b>Tier ${tier+1} Reward</b><p style="font-size:12px;margin:4px 0">250 Coins + Mystery Skin</p><button class="btn btnG" onclick="if(S.xp>=250){S.xp-=250;S.coins+=250;save();updateTop();renderTab();}else alert('Need 250 XP!')">Claim Tier</button></div>
+    </div>`;
+  }else if(curTab==="STUDIO"){
+    initStudio(b);
+  }else if(curTab==="RANKS"){
+    b.innerHTML=`<h2>🏆 Leaderboard & Ranks</h2>
+    <div class="card" style="max-width:400px;margin-top:10px">
+      <p>1. <b>@deadeyegames300</b> — 999 Kills · 250 Wins</p>
+      <p style="margin-top:6px">2. <b>${S.user}</b> — ${S.kills} Kills · ${S.wins} Wins</p>
+      <p style="margin-top:6px">3. <b>RivalBot</b> — 42 Kills · 10 Wins</p>
+    </div>`;
+  }else if(curTab==="FRIENDS"){
+    b.innerHTML=`<h2>👥 Friends List</h2>
+    <div class="row" style="margin:8px 0"><input id="frIn" placeholder="Friend username"><button class="btn" onclick="const v=document.getElementById('frIn').value.trim();if(v){S.friends.push(v);save();renderTab();}">Add Friend</button></div>
+    <div class="grid">${S.friends.map(f=>`<div class="card"><b>${f}</b><br><span style="font-size:11px;color:#22c55e">● Online</span> <button class="btn2" style="margin-top:6px" onclick="roomCode=''+(1000+Math.floor(Math.random()*9000));curTab='SERVERS';renderNav();renderTab()">Invite</button></div>`).join("")}</div>`;
+  }else if(curTab==="FEEDBACK"){
+    b.innerHTML=`<h2>💬 Send Feedback to Owner</h2><p style="font-size:12px;color:var(--mut);margin:6px 0">Report bugs or suggest weapons directly to the Owner's inbox.</p>
+    <textarea id="fbTxt" rows="3" style="width:100%;max-width:420px" placeholder="Write your message..."></textarea><br>
+    <button class="btn" style="margin-top:8px" onclick="const t=document.getElementById('fbTxt').value.trim();if(t){S.feedback.unshift(S.user+': '+t);save();alert('Sent to Owner Inbox!');renderTab();}">Send Feedback</button>`;
+  }else if(curTab==="SETTINGS"){
+    b.innerHTML=`<h2>⚙ Settings</h2>
+    <div class="card" style="max-width:420px;margin-top:10px;display:flex;flex-direction:column;gap:10px">
+      <label>FOV: <input type="range" min="60" max="110" value="${S.cfg.fov}" onchange="S.cfg.fov=+this.value;camera.fov=S.cfg.fov;camera.updateProjectionMatrix();save()"></label>
+      <label>Crosshair Color: <input type="color" value="${S.cfg.xh}" onchange="S.cfg.xh=this.value;document.documentElement.style.setProperty('--xh',this.value);save()"></label>
+      <label><input type="checkbox" ${S.cfg.autofire?'checked':''} onchange="S.cfg.autofire=this.checked;save()"> Auto-fire when crosshair on enemy (Mobile)</label>
+      <label><input type="checkbox" ${S.cfg.fps?'checked':''} onchange="S.cfg.fps=this.checked;save()"> Show FPS Counter</label>
+      <label><input type="checkbox" ${S.cfg.touch?'checked':''} onchange="S.cfg.touch=this.checked;save()"> Enable Touch Controls</label>
+    </div>`;
+  }else if(curTab==="ADMIN"){
+    if(!S.admin){
+      b.innerHTML=`<h2>🛡 Owner Administrator</h2><p style="font-size:12px;color:var(--mut);margin:6px 0">Restricted. Enter the secret Owner code to unlock controls & inbox.</p>
+      <div class="row"><input id="admCode" type="password" placeholder="Enter Secret Owner Code"><button class="btn btnR" onclick="if(document.getElementById('admCode').value==='222444555'){S.admin=true;save();renderNav();renderTab();}else alert('Access Denied')">Unlock Admin</button></div>`;
+    }else{
+      b.innerHTML=`<h2>👑 Owner & VIP Admin Panel</h2>
+      <div class="grid">
+        <div class="card"><h4>⚡ Owner Cheats</h4>
+          <button class="btn btnG" style="margin:4px 0;width:100%" onclick="S.coins+=10000;save();updateTop()">+10,000 Coins</button>
+          <button class="btn" style="margin:4px 0;width:100%" onclick="S.awaks=AWAKS.map(a=>a.id);save()">Unlock All Awakenings</button>
+          <label style="font-size:12px;display:block;margin-top:4px"><input type="checkbox" ${S.god?'checked':''} onchange="S.god=this.checked;save()"> God Mode</label>
+          <label style="font-size:12px;display:block"><input type="checkbox" ${S.fly?'checked':''} onchange="S.fly=this.checked;save()"> Flight Mode</label>
+        </div>
+        <div class="card"><h4>👑 VIP Selection & Event</h4>
+          <input id="vipIn" placeholder="Grant VIP username" style="width:100%;margin-bottom:6px">
+          <button class="btn" onclick="const v=document.getElementById('vipIn').value.trim();if(v){S.vips.push(v);save();renderTab();}">Add VIP</button>
+          <button class="btn btnG" style="margin-top:6px;width:100%" onclick="S.vipEvent=true;alert('Golden Key Rain Event Activated in Match!')">🔑 Start Golden Key Event</button>
+        </div>
+        <div class="card"><h4>📬 Feedback Inbox (${S.feedback.length})</h4>
+          <div style="max-height:110px;overflow-y:auto;font-size:11px">${S.feedback.length?S.feedback.map(f=>`<p style="margin-bottom:4px">• ${f}</p>`).join(""):"No messages yet."}</div>
+        </div>
+      </div>`;
+    }
+  }
+}
+
+// STUDIO
+let stData=Array(100).fill(0);
+function initStudio(b){
+  b.innerHTML=`<h2>🛠 RivalsBlock Map Studio</h2>
+  <p style="font-size:12px;color:var(--mut);margin:4px 0 8px">Click grid tiles to cycle: Empty -> Wall Block -> Gold Pillar -> Jump/Hazard Block.</p>
+  <div class="row" style="align-items:flex-start">
+    <div id="sGrid"></div>
+    <div class="card" style="width:220px">
+      <input id="stName" placeholder="Custom Map Name" value="My Arena" style="width:100%;margin-bottom:8px">
+      <label style="font-size:12px">Sky <input type="color" id="stSky" value="#0f172a"></label>
+      <label style="font-size:12px">Block <input type="color" id="stWl" value="#00f0ff"></label>
+      <button class="btn" style="width:100%;margin-top:10px" onclick="saveStudioMap()">💾 Save & Play Map</button>
+      <button class="btn2" style="width:100%;margin-top:6px" onclick="stData.fill(0);renderTab()">🧹 Clear Grid</button>
+    </div>
+  </div>`;
+  const g=document.getElementById("sGrid");
+  stData.forEach((v,i)=>{
+    const d=document.createElement("div");
+    d.className="cell"+(v?` b${v}`:"");
+    d.textContent=v||"";
+    d.onclick=()=>{stData[i]=(stData[i]+1)%4;renderTab();};
+    g.appendChild(d);
+  });
+}
+function saveStudioMap(){
+  const blocks=[];
+  stData.forEach((v,i)=>{if(v){const x=(i%10-4.5)*2,z=(Math.floor(i/10)-4.5)*2;blocks.push([x,z,v*1.5]);}});
+  S.customMaps.push({n:document.getElementById("stName").value||"Custom",sky:document.getElementById("stSky").value,fl:"#1e293b",wl:document.getElementById("stWl").value,b:blocks});
+  save();curMap=getAllMaps().length-1;buildArena(curMap);startMatch();
+}
+
+// CASES & VISUAL-ONLY AWAKENING CUTSCENES
+function openCase(){
+  if(S.coins<75)return alert("Need 75 Coins!");
+  S.coins-=75;
+  const pick=SKINS[Math.floor(Math.random()*SKINS.length)];
+  if(!S.skins.includes(pick.n))S.skins.push(pick.n);
+  S.eqSkin=pick.n;save();updateTop();
+  document.getElementById("caseRes").innerHTML=`Unlocked: <span style="color:${pick.c}">${pick.n}</span>!`;
+}
+
+function spinAwak(){
+  if(S.coins<100)return alert("Need 100 Coins!");
+  S.coins-=100;save();updateTop();
+  const r=Math.random()*100;
+  let pick=AWAKS[0];
+  if(r<1.5)pick=AWAKS[7]; // Shadow Chaos Control
+  else if(r<4)pick=AWAKS[6]; // Luffy Gear 5
+  else if(r<8)pick=AWAKS[5]; // Ace Flame Emperor
+  else if(r<18)pick=AWAKS[4];
+  else if(r<35)pick=AWAKS[3];
+  else if(r<55)pick=AWAKS[2];
+  else if(r<78)pick=AWAKS[1];
+  playCutscene(pick,()=>{
+    if(!S.awaks.includes(pick.id))S.awaks.push(pick.id);
+    S.eqAwak=pick.id;save();renderTab();
+  });
+}
+
+// PURE VISUAL CUTSCENE (ZERO LYRICS OR TEXT)
+function playCutscene(aw,cb){
+  const ov=document.getElementById("cut");
+  const c=document.getElementById("cutCv");
+  c.width=innerWidth;c.height=innerHeight;
+  const ctx=c.getContext("2d");
+  ov.classList.remove("hide");
+  let f=0;
+  const iv=setInterval(()=>{
+    f++;
+    ctx.fillStyle="rgba(0,0,0,0.22)";ctx.fillRect(0,0,c.width,c.height);
+    const cx=c.width/2,cy=c.height/2;
+    ctx.strokeStyle=aw.c;ctx.fillStyle=aw.c;ctx.lineWidth=4;
+    if(aw.id==="shadow"){
+      // Chaos Control spinning emerald rings & time shards
+      for(let i=0;i<7;i++){
+        const a=f*0.18+i*(Math.PI*2/7);
+        ctx.beginPath();ctx.arc(cx+Math.cos(a)*f*5,cy+Math.sin(a)*f*5,14,0,Math.PI*2);ctx.stroke();
+      }
+    }else if(aw.id==="luffy"){
+      // Golden sun-drum expanding rings
+      for(let i=1;i<=4;i++){ctx.beginPath();ctx.arc(cx,cy,f*7*i*0.35,0,Math.PI*2);ctx.stroke();}
+    }else if(aw.id==="ace"){
+      // Swirling solar flame spiral
+      for(let i=0;i<24;i++){
+        const a=i*0.4+f*0.25,rad=i*f*0.35;
+        ctx.beginPath();ctx.arc(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad,10,0,Math.PI*2);ctx.fill();
+      }
+    }else{
+      // Geometric energy burst for other awakenings
+      for(let i=0;i<12;i++){
+        const a=i*(Math.PI/6)+f*0.1;
+        ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*f*16,cy+Math.sin(a)*f*16);ctx.stroke();
+      }
+    }
+    if(f>32){clearInterval(iv);ov.classList.add("hide");if(cb)cb();}
+  },30);
+}
+
+// MATCH & COMBAT
+let yaw=0,pitch=0,px=0,py=1.6,pz=9,vy=0,keys={},joyX=0,joyY=0;
+function startMatch(){
+  inMatch=true;round=1;mk=0;md=0;hp=100;px=0;pz=9;yaw=0;pitch=0;
+  document.getElementById("lobby").classList.add("hide");
+  document.getElementById("hud").classList.remove("hide");
+  if(S.cfg.touch)document.getElementById("touch").classList.remove("hide");
+  if(S.cfg.fps)document.getElementById("hFps").classList.remove("hide");
+  document.getElementById("hMode").textContent=(roomCode?"ROOM "+roomCode:"DUEL");
+  buildArena(curMap);
+  if(S.vipEvent)spawnGoldenKeys();
+  addChat("Match started! Press V or AWAKEN for your power.");
+}
+function leaveMatch(){
+  inMatch=false;
+  document.getElementById("hud").classList.add("hide");
+  document.getElementById("touch").classList.add("hide");
+  document.getElementById("lobby").classList.remove("hide");
+  renderNav();renderTab();
+}
+function setWep(w){wep=w;gunMesh.scale.set(w===2?0.8:1,w===3?2.2:1,w===2?1.6:1);}
+
+function shoot(){
+  if(!inMatch)return;
+  gunMesh.position.z=-0.32;setTimeout(()=>gunMesh.position.z=-0.45,70);
+  const ray=new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(0,0),camera);
+  const dmg=[34,75,110,90][wep];
+  bots.forEach(b=>{
+    const hits=ray.intersectObjects(b.m.children);
+    if(hits.length && (wep!==3 || hits[0].distance<3.5)){
+      b.hp-=dmg;
+      if(b.hp<=0){
+        mk++;S.kills++;S.coins+=50;S.xp+=30;save();
+        document.getElementById("hK").textContent=mk;
+        addChat("Eliminated Bot! (+50 Coins)");
+        b.hp=100;b.m.position.set((Math.random()-.5)*16,0,(Math.random()-.5)*16);
+        if(mk%5===0){round++;S.wins++;S.xp+=40;save();document.getElementById("hRnd").textContent=round;}
+      }
+    }
+  });
+}
+
+function triggerAwaken(){
+  if(!inMatch)return;
+  const aw=AWAKS.find(a=>a.id===S.eqAwak)||AWAKS[0];
+  playCutscene(aw,()=>{
+    if(aw.id==="titan")hp=Math.min(200,hp+80);
+    if(aw.id==="shadow"||aw.id==="zero")freezeT=4.5;
+    if(aw.id==="luffy")vy=0.35;
+    bots.forEach(b=>{
+      b.hp-=aw.dmg;
+      if(b.hp<=0){mk++;S.kills++;S.coins+=50;b.hp=100;b.m.position.set((Math.random()-.5)*16,0,(Math.random()-.5)*16);}
+    });
+    document.getElementById("hK").textContent=mk;
+    document.getElementById("hHp").textContent=hp;
+    save();
+  });
+}
+
+function spawnGoldenKeys(){
+  for(let i=0;i<8;i++){
+    const k=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.5),new THREE.MeshStandardMaterial({color:0xffd700}));
+    k.position.set((Math.random()-.5)*18,0.6,(Math.random()-.5)*18);
+    arenaGrp.add(k);keysArr.push(k);
+  }
+}
+
+function addChat(t){
+  const l=document.getElementById("chatLog");
+  l.innerHTML+=`<div>${t}</div>`;l.scrollTop=l.scrollHeight;
+}
+function sendChat(){
+  const inp=document.getElementById("chatIn");
+  const v=inp.value.trim();if(!v)return;inp.value="";
+  addChat(`<b>${S.user}:</b> ${v}`);
+  if(v===";bombbox"&&S.admin){bots.forEach(b=>b.hp-=100);addChat("💣 Admin BombBox triggered!");}
+  if(v===";god"&&S.admin){S.god=!S.god;addChat("🛡 God mode: "+S.god);}
+}
+
+// CONTROLS
+onkeydown=e=>{
+  keys[e.code]=true;
+  if(e.code==="Space"&&py<=1.65)vy=0.22;
+  if(e.code==="Digit1")setWep(0);if(e.code==="Digit2")setWep(1);
+  if(e.code==="Digit3")setWep(2);if(e.code==="Digit4")setWep(3);
+  if(e.code==="KeyV"||e.code==="KeyQ")triggerAwaken();
+};
+onkeyup=e=>keys[e.code]=false;
+cv.onclick=()=>{if(inMatch&&!S.cfg.touch)cv.requestPointerLock();if(inMatch)shoot();};
+onmousemove=e=>{if(document.pointerLockElement===cv){yaw-=e.movementX*0.0025;pitch=Math.max(-1.4,Math.min(1.4,pitch-e.movementY*0.0025));}};
+
+// Touch events
+const jb=document.getElementById("joyBase"),js=document.getElementById("joyStick");
+jb.ontouchmove=e=>{
+  e.preventDefault();const r=jb.getBoundingClientRect(),t=e.touches[0];
+  joyX=Math.max(-1,Math.min(1,(t.clientX-r.left-52)/40));
+  joyY=Math.max(-1,Math.min(1,(t.clientY-r.top-52)/40));
+  js.style.left=(32+joyX*25)+"px";js.style.top=(32+joyY*25)+"px";
+};
+jb.ontouchend=()=>{joyX=0;joyY=0;js.style.left="32px";js.style.top="32px";};
+let lastTx=null,lastTy=null;
+cv.ontouchmove=e=>{
+  if(!inMatch)return;const t=e.touches[e.touches.length-1];
+  if(lastTx!==null){yaw-=(t.clientX-lastTx)*0.006;pitch=Math.max(-1.4,Math.min(1.4,pitch-(t.clientY-lastTy)*0.006));}
+  lastTx=t.clientX;lastTy=t.clientY;
+};
+cv.ontouchend=()=>{lastTx=null;lastTy=null;};
+document.getElementById("bFire").ontouchstart=e=>{e.preventDefault();shoot();};
+document.getElementById("bJump").ontouchstart=e=>{e.preventDefault();if(py<=1.65)vy=0.22;};
+document.getElementById("bAds").ontouchstart=e=>{e.preventDefault();camera.fov=camera.fov===S.cfg.fov?45:S.cfg.fov;camera.updateProjectionMatrix();};
+document.getElementById("bAwk").ontouchstart=e=>{e.preventDefault();triggerAwaken();};
+document.getElementById("bSwap").ontouchstart=e=>{e.preventDefault();setWep((wep+1)%4);};
+
+// MAIN LOOP
+buildArena(0);
+let lastT=performance.now(),frames=0,fpsT=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  frames++;fpsT+=dt;if(fpsT>=1){document.getElementById("hFps").textContent=frames+" FPS";frames=0;fpsT=0;}
+  if(!inMatch){
+    const a=now*0.0003;
+    camera.position.set(Math.sin(a)*14,8,Math.cos(a)*14);
+    camera.lookAt(0,1,0);
+  }else{
+    const fwd=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joyY;
+    const str=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joyX;
+    const spd=keys.ShiftLeft?10:6;
+    px+=(Math.sin(yaw)*-fwd+Math.cos(yaw)*str)*spd*dt;
+    pz+=(Math.cos(yaw)*-fwd-Math.sin(yaw)*str)*spd*dt;
+    px=Math.max(-13,Math.min(13,px));pz=Math.max(-13,Math.min(13,pz));
+    if(S.fly&&keys.Space)py+=6*dt;
+    else{py+=vy;vy-=0.012;if(py<=1.6){py=1.6;vy=0;}}
+    camera.position.set(px,py,pz);
+    camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
+
+    if(freezeT>0)freezeT-=dt;
+    bots.forEach(b=>{
+      if(freezeT<=0){
+        const dx=px-b.m.position.x,dz=pz-b.m.position.z,dist=Math.hypot(dx,dz);
+        b.m.lookAt(px,0,pz);
+        if(dist>4){b.m.position.x+=(dx/dist)*3.2*dt;b.m.position.z+=(dz/dist)*3.2*dt;}
+        b.m.position.x+=Math.cos(now*0.003)*b.dir*2*dt;
+        if(Math.random()<0.015&&b.m.position.y<=0.05)b.vy=0.18;
+        b.m.position.y+=b.vy;b.vy-=0.01;if(b.m.position.y<0){b.m.position.y=0;b.vy=0;}
+        b.cd-=dt;
+        if(b.cd<=0&&dist<16){
+          b.cd=1.4;
+          if(!S.god){hp-=8;document.getElementById("hHp").textContent=hp;if(hp<=0){md++;hp=100;px=0;pz=9;document.getElementById("hD").textContent=md;}}
+        }
+      }
+    });
+    keysArr.forEach((k,i)=>{
+      k.rotation.y+=2*dt;
+      if(k.position.distanceTo(camera.position)<2){arenaGrp.remove(k);keysArr.splice(i,1);S.coins+=25;addChat("🔑 Golden Key +25 Coins!");}
+    });
+  }
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);};
+</script>
+</body>
+</html>
