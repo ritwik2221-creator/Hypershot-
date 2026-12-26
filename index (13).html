@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>HYPERSHOT — @deadeyegames300</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;font-family:'Segoe UI',system-ui,sans-serif}
+body,html{width:100%;height:100%;overflow:hidden;background:#07090f;color:#fff}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+.glass{background:rgba(12,16,28,.86);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:12px}
+.btn{background:var(--acc,#00f2fe);color:#050811;border:none;padding:9px 14px;border-radius:8px;font-weight:800;cursor:pointer;font-size:13px;transition:.15s}
+.btn:active{transform:scale(.96)}
+.btn2{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18);padding:8px 12px;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px}
+.btn2.on{background:var(--acc,#00f2fe);color:#050811}
+input,select,textarea{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);color:#fff;padding:8px 10px;border-radius:8px;font-size:13px;outline:none}
+#loginScr,#welScr{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(5,8,17,.75)}
+#welScr{display:none;flex-direction:column;background:rgba(5,8,17,.92);text-align:center}
+.bar{width:260px;height:8px;background:rgba(255,255,255,.15);border-radius:9px;overflow:hidden;margin:14px auto}
+.bar>div{height:100%;width:0;background:var(--acc,#00f2fe);transition:width 1.4s ease}
+#lobby{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;padding:10px;gap:8px}
+#topbar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;flex-wrap:wrap;gap:6px}
+#main{display:flex;flex:1;gap:10px;min-height:0}
+#side{width:142px;display:flex;flex-direction:column;gap:5px;overflow-y:auto;padding:8px}
+.tabBtn{text-align:left;background:transparent;color:#cbd5e1;border:none;padding:8px 10px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.tabBtn.act{background:var(--acc,#00f2fe);color:#050811}
+#panel{flex:1;padding:14px;overflow-y:auto}
+.sec{display:none}.sec.act{display:block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;margin-top:8px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px}
+#hud{position:fixed;inset:0;z-index:10;display:none;pointer-events:none}
+#xhair{position:fixed;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%)}
+#xhair:before,#xhair:after{content:'';position:absolute;background:var(--xh,#00f2fe)}
+#xhair:before{left:7px;top:0;width:2px;height:16px}#xhair:after{top:7px;left:0;width:16px;height:2px}
+#hitm{position:fixed;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%) rotate(45deg);opacity:0;transition:opacity .1s}
+#hitm:before,#hitm:after{content:'';position:absolute;background:#ff3b5c}
+#hitm:before{left:10px;top:0;width:2px;height:22px}#hitm:after{top:10px;left:0;width:22px;height:2px}
+#hudTop{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;padding:6px 14px;font-weight:800;font-size:13px}
+#hudBot{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:12px;padding:8px 16px;font-weight:800;font-size:14px}
+#chatBox{position:fixed;top:10px;left:10px;width:230px;pointer-events:auto;padding:8px;font-size:11px}
+#chatLog{height:85px;overflow-y:auto;margin-bottom:5px;display:flex;flex-direction:column;gap:2px}
+#touchUI{position:fixed;inset:0;z-index:15;pointer-events:none;display:none}
+#joyZone{position:fixed;left:18px;bottom:24px;width:115px;height:115px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);pointer-events:auto}
+#joyKnob{position:absolute;left:37px;top:37px;width:40px;height:40px;border-radius:50%;background:var(--acc,#00f2fe);opacity:.8}
+#lookZone{position:fixed;right:0;top:0;width:55%;height:100%;pointer-events:auto}
+.tBtn{position:fixed;pointer-events:auto;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(10,15,28,.75);color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center}
+#cutOv{position:fixed;inset:0;z-index:60;display:none;pointer-events:none;background:#000}
+#cutCanvas{width:100%;height:100%}
+.lbar{position:fixed;left:0;right:0;height:13%;background:#000;z-index:61}
+.badge{font-size:10px;padding:2px 6px;border-radius:5px;font-weight:800;background:var(--acc,#00f2fe);color:#050811}
+@media(max-width:680px){#side{width:108px}.tabBtn{font-size:11px;padding:7px 6px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="loginScr">
+  <div class="glass" style="padding:22px;width:320px;text-align:center">
+    <h1 style="letter-spacing:2px;color:var(--acc,#00f2fe)">HYPERSHOT</h1>
+    <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">Made by @deadeyegames300 on YouTube</div>
+    <input id="uIn" placeholder="Username" style="width:100%;margin-bottom:8px">
+    <input id="pIn" type="password" placeholder="Password" style="width:100%;margin-bottom:10px">
+    <button class="btn" style="width:100%;margin-bottom:6px" onclick="doLogin(false)">LOGIN / REGISTER</button>
+    <button class="btn2" style="width:100%" onclick="doLogin(true)">PLAY AS GUEST</button>
+  </div>
+</div>
+
+<div id="welScr">
+  <h1 id="welTxt" style="font-size:28px;color:var(--acc,#00f2fe);letter-spacing:2px">WELCOME!</h1>
+  <div style="font-size:13px;color:#cbd5e1;margin-top:6px">Made by @deadeyegames300 on YouTube</div>
+  <div class="bar"><div id="welBar"></div></div>
+</div>
+
+<div id="lobby">
+  <div id="topbar" class="glass">
+    <div>
+      <strong id="pTag" style="color:var(--acc,#00f2fe)">Player</strong>
+      <span id="ownBadge" class="badge" style="display:none">OWNER</span>
+      <span id="vipBadge" class="badge" style="display:none;background:#fbbf24">VIP</span>
+      <div style="font-size:10px;color:#94a3b8">Made by @deadeyegames300 on YouTube</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;font-size:12px;font-weight:800">
+      <span>🪙 <span id="coinTxt">150</span></span>
+      <span>⭐ LVL <span id="lvlTxt">1</span></span>
+      <span>🏆 <span id="killTxt">0</span> KILLS</span>
+      <button class="btn2" onclick="claimDaily()">🎁 DAILY</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="side" class="glass">
+      <button class="tabBtn act" onclick="tab('play',this)">▶ Play</button>
+      <button class="tabBtn" onclick="tab('rooms',this)">🌐 Servers</button>
+      <button class="tabBtn" onclick="tab('comm',this)">🌍 Community</button>
+      <button class="tabBtn" onclick="tab('loadout',this)">🔫 Loadout</button>
+      <button class="tabBtn" onclick="tab('locker',this)">🎨 Locker</button>
+      <button class="tabBtn" onclick="tab('bp',this)">🎟 Pass & Quests</button>
+      <button class="tabBtn" onclick="tab('cases',this)">🎁 Cases</button>
+      <button class="tabBtn" onclick="tab('awk',this)">✨ Awakenings</button>
+      <button class="tabBtn" onclick="tab('studio',this)">🛠 3D Studio</button>
+      <button class="tabBtn" onclick="tab('ranks',this)">🏆 Ranks</button>
+      <button class="tabBtn" onclick="tab('friends',this)">👥 Friends</button>
+      <button class="tabBtn" onclick="tab('fb',this)">💬 Feedback</button>
+      <button class="tabBtn" onclick="tab('set',this)">⚙ Settings</button>
+      <button class="tabBtn" onclick="tab('admin',this)">🛡 Admin</button>
+    </div>
+
+    <div id="panel" class="glass">
+      <div id="sec-play" class="sec act">
+        <h3>ARENA DEPLOYMENT</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">
+          <select id="mapSel" onchange="buildArena(this.value)"></select>
+          <select id="modeSel">
+            <option value="1">1v1 Duel</option>
+            <option value="3" selected>3v3 Squad</option>
+            <option value="5">5v5 Chaos</option>
+          </select>
+          <select id="diffSel">
+            <option value="0.7">Easy Bots</option>
+            <option value="1" selected>Medium Bots</option>
+            <option value="1.45">Hard Bots</option>
+          </select>
+        </div>
+        <button class="btn" style="font-size:16px;padding:12px 26px" onclick="startMatch()">⚔️ DEPLOY TO ARENA</button>
+        <p style="font-size:11px;color:#94a3b8;margin-top:10px">PC: WASD Move • Space Jump • Click Shoot • Right-Click ADS • 1-6 Weapons • Q Awakening • G Warhorn • E Tripmine</p>
+      </div>
+
+      <div id="sec-rooms" class="sec">
+        <h3>CUSTOM SERVERS & JOIN CODES</h3>
+        <div class="grid2">
+          <div class="card">
+            <h4>1. Create a Room</h4>
+            <p style="font-size:11px;color:#94a3b8;margin:6px 0">Generate a private code for friends.</p>
+            <button class="btn" onclick="createRoom()">CREATE ROOM</button>
+            <div id="roomOut" style="margin-top:8px;font-weight:900;color:var(--acc,#00f2fe)"></div>
+          </div>
+          <div class="card">
+            <h4>2. Join a Room</h4>
+            <input id="joinIn" placeholder="4-Digit Code" maxlength="4" style="width:100%;margin:6px 0">
+            <button class="btn" onclick="joinRoom()">JOIN ROOM</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sec-comm" class="sec">
+        <h3>COMMUNITY GAMES & MAPS</h3>
+        <p style="font-size:11px;color:#94a3b8">Play published arenas from creators or publish your Studio map.</p>
+        <div id="commList" class="grid2"></div>
+      </div>
+
+      <div id="sec-loadout" class="sec">
+        <h3>WEAPONS & GADGETS</h3>
+        <div id="wepList" class="grid2"></div>
+      </div>
+
+      <div id="sec-locker" class="sec">
+        <h3>CUSTOM SKINS & THEME</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0;align-items:center">
+          <label style="font-size:12px">UI Accent <input type="color" value="#00f2fe" onchange="setTheme(this.value)"></label>
+          <label style="font-size:12px">Weapon Paint <input type="color" value="#38bdf8" onchange="S.wepCol=this.value;save()"></label>
+          <label style="font-size:12px">Wall Color <input type="color" value="#1e293b" onchange="S.wallCol=this.value;buildArena(mapSel.value)"></label>
+        </div>
+        <div id="skinList" class="grid2"></div>
+      </div>
+
+      <div id="sec-bp" class="sec">
+        <h3>BATTLE PASS & DAILY QUESTS</h3>
+        <div class="card" style="margin-top:8px">
+          <div>Tier <strong id="bpTier">1</strong> • XP: <span id="bpXp">0</span> / 250</div>
+          <div class="bar" style="width:100%"><div id="bpBar"></div></div>
+        </div>
+        <div id="questList" class="grid2"></div>
+      </div>
+
+      <div id="sec-cases" class="sec">
+        <h3>WEAPON CASES (75 COINS)</h3>
+        <button class="btn" style="margin-top:8px" onclick="openCase()">🎁 OPEN WEAPON CASE (75 🪙)</button>
+        <div id="caseRes" style="margin-top:10px;font-weight:800"></div>
+      </div>
+
+      <div id="sec-awk" class="sec">
+        <h3>AWAKENINGS (100 COINS)</h3>
+        <button class="btn" style="margin-top:8px" onclick="openAwk()">✨ SPIN AWAKENING (100 🪙)</button>
+        <div id="awkList" class="grid2"></div>
+      </div>
+
+      <div id="sec-studio" class="sec">
+        <h3>3D MAP STUDIO</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+          <input id="stName" placeholder="Custom Map Name" value="My Arena">
+          <select id="stTool">
+            <option value="1">Wall Block (1x)</option>
+            <option value="2">Tall Tower (2x)</option>
+            <option value="3">Ramp / Cover</option>
+            <option value="0">Eraser</option>
+          </select>
+          <input type="color" id="stCol" value="#3b82f6">
+          <button class="btn" onclick="saveStudio(false)">SAVE & PLAY</button>
+          <button class="btn2" onclick="saveStudio(true)">🌍 PUBLISH TO COMMUNITY</button>
+        </div>
+        <div id="stGrid" style="display:grid;grid-template-columns:repeat(10,26px);gap:3px;margin-top:8px"></div>
+      </div>
+
+      <div id="sec-ranks" class="sec">
+        <h3>GLOBAL LEADERBOARD & RANKS</h3>
+        <div id="rankList" class="grid2"></div>
+      </div>
+
+      <div id="sec-friends" class="sec">
+        <h3>FRIENDS LIST</h3>
+        <div style="display:flex;gap:6px;margin:8px 0">
+          <input id="frIn" placeholder="Friend username">
+          <button class="btn" onclick="addFriend()">ADD</button>
+        </div>
+        <div id="frList" class="grid2"></div>
+      </div>
+
+      <div id="sec-fb" class="sec">
+        <h3>SEND FEEDBACK TO OWNER</h3>
+        <textarea id="fbIn" rows="3" style="width:100%;margin:8px 0" placeholder="Report bugs or suggest ideas for @deadeyegames300..."></textarea>
+        <button class="btn" onclick="sendFb()">SEND FEEDBACK</button>
+      </div>
+
+      <div id="sec-set" class="sec">
+        <h3>GAME & MOBILE SETTINGS</h3>
+        <div class="grid2">
+          <div class="card"><label><input type="checkbox" id="setTouch" checked onchange="S.touch=this.checked;save()"> Touch Controls</label></div>
+          <div class="card"><label><input type="checkbox" id="setAuto" onchange="S.autoFire=this.checked;save()"> Mobile Auto-Fire</label></div>
+          <div class="card"><label><input type="checkbox" id="setFps" checked onchange="S.fps=this.checked;save()"> Show FPS</label></div>
+          <div class="card">FOV: <span id="fovV">75</span><input type="range" min="60" max="105" value="75" style="width:100%" oninput="S.fov=+this.value;fovV.textContent=this.value"></div>
+          <div class="card">Crosshair <input type="color" value="#00f2fe" onchange="document.documentElement.style.setProperty('--xh',this.value)"></div>
+        </div>
+      </div>
+
+      <div id="sec-admin" class="sec">
+        <h3>OWNER ADMINISTRATOR PANEL</h3>
+        <div id="admLock" style="margin-top:8px">
+          <input id="admCode" type="password" placeholder="Enter Secret Owner Code">
+          <button class="btn" onclick="unlockAdmin()">UNLOCK</button>
+        </div>
+        <div id="admBox" style="display:none;margin-top:10px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            <button class="btn" onclick="S.coins+=10000;updUI()">+10,000 COINS</button>
+            <button class="btn" onclick="unlockAllAwk()">UNLOCK ALL AWAKENINGS</button>
+            <button class="btn2" id="godBtn" onclick="S.god=!S.god;this.classList.toggle('on')">GOD MODE</button>
+            <button class="btn2" id="infBtn" onclick="S.inf=!S.inf;this.classList.toggle('on')">INF AMMO</button>
+            <button class="btn2" id="spdBtn" onclick="S.spd=!S.spd;this.classList.toggle('on')">2X SPEED</button>
+            <button class="btn" onclick="triggerGoldEvent()">🔑 GOLDEN KEY RAIN</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <input id="vipIn" placeholder="Grant VIP to username">
+            <button class="btn2" onclick="grantVip()">GRANT VIP</button>
+          </div>
+          <h4>📬 PLAYER FEEDBACK INBOX</h4>
+          <div id="fbInbox" style="margin-top:6px;font-size:12px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="hud">
+  <div id="xhair"></div><div id="hitm"></div>
+  <div id="hudTop" class="glass">
+    <span id="hRoom">PUBLIC</span>
+    <span>BOTS: <span id="hBots">0</span></span>
+    <span id="hFps">60 FPS</span>
+    <button class="btn2" style="pointer-events:auto;padding:2px 8px" onclick="exitMatch()">EXIT</button>
+  </div>
+  <div id="chatBox" class="glass">
+    <div id="chatLog"></div>
+    <div style="display:flex;gap:4px">
+      <input id="chatIn" placeholder="Chat or ;god ;bombbox" style="width:100%;padding:4px 6px;font-size:11px" onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn" style="padding:4px 8px;font-size:11px" onclick="sendChat()">></button>
+    </div>
+  </div>
+  <div id="hudBot" class="glass">
+    <span>❤️ <span id="hHp">100</span></span>
+    <span id="hWep">AR</span>
+    <span>🔋 <span id="hAmmo">30</span></span>
+    <span>✨ <span id="hAwk">READY</span></span>
+  </div>
+</div>
+
+<div id="touchUI">
+  <div id="joyZone"><div id="joyKnob"></div></div>
+  <div id="lookZone"></div>
+  <div class="tBtn" style="right:22px;bottom:28px;width:66px;height:66px;background:rgba(239,68,68,.8)" ontouchstart="fire()">FIRE</div>
+  <div class="tBtn" style="right:98px;bottom:28px" ontouchstart="toggleAds()">ADS</div>
+  <div class="tBtn" style="right:22px;bottom:104px" ontouchstart="jump()">JUMP</div>
+  <div class="tBtn" style="right:98px;bottom:104px" ontouchstart="swapWep()">SWAP</div>
+  <div class="tBtn" style="right:164px;bottom:28px;background:rgba(168,85,247,.8)" ontouchstart="useAwk()">⚡AWK</div>
+  <div class="tBtn" style="right:164px;bottom:104px" ontouchstart="useGadget()">💣GAD</div>
+</div>
+
+<div id="cutOv">
+  <div class="lbar" style="top:0"></div>
+  <canvas id="cutCanvas"></canvas>
+  <div class="lbar" style="bottom:0"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const MAPS={
+  Arena:{sky:'#0b132b',b:[[0,0,1,2],[4,4,1,2],[-4,-4,1,2],[4,-4,1,2],[-4,4,1,2]]},
+  Crossroads:{sky:'#1e1b4b',b:[[0,5,1,3],[0,-5,1,3],[5,0,1,3],[-5,0,1,3]]},
+  Construction:{sky:'#1c1917',b:[[-3,-3,2,3],[3,3,2,3],[-3,3,1,1],[3,-3,1,1]]},
+  'Big Splash':{sky:'#083344',b:[[0,0,2,1],[-5,2,1,2],[5,-2,1,2]]},
+  Backrooms:{sky:'#292524',b:[[-4,-2,1,3],[-2,4,1,3],[3,-4,1,3],[4,3,1,3]]},
+  Station:{sky:'#0f172a',b:[[-4,0,1,2],[4,0,1,2],[0,6,2,2],[0,-6,2,2]]},
+  Docks:{sky:'#172554',b:[[-5,-5,2,2],[5,5,2,2],[0,2,1,2]]},
+  Graveyard:{sky:'#18181b',b:[[-3,-4,1,2],[3,-4,1,2],[-3,4,1,2],[3,4,1,2]]},
+  Iceberg:{sky:'#0c4a6e',b:[[0,0,2,2],[-5,4,1,3],[5,-4,1,3]]},
+  Onyx:{sky:'#09090b',b:[[-4,-4,1,3],[4,-4,1,3],[-4,4,1,3],[4,4,1,3],[0,0,1,1]]}
+};
+const WEPS=[
+  {id:'ar',n:'Assault Rifle',dmg:26,rate:140,ammo:30,col:'#38bdf8'},
+  {id:'sg',n:'Combat Shotgun',dmg:75,rate:650,ammo:8,col:'#f97316'},
+  {id:'sr',n:'Rail Sniper',dmg:110,rate:900,ammo:5,col:'#a855f7'},
+  {id:'kt',n:'Cyber Katana',dmg:95,rate:320,ammo:999,col:'#ec4899',melee:1},
+  {id:'rl',n:'Rocket Launcher',dmg:130,rate:1100,ammo:4,col:'#ef4444',aoe:1},
+  {id:'dp',n:'Dual Pistols',dmg:22,rate:110,ammo:24,col:'#eab308'}
+];
+const SKINS=[
+  {n:'Default Neon',c:'#38bdf8'},{n:'Crimson Dragon',c:'#ef4444'},{n:'24K Gold',c:'#fbbf24'},
+  {n:'Void Mythic',c:'#a855f7'},{n:'Emerald Matrix',c:'#10b981'},{n:'@deadeyegames300 Wrap',c:'#00f2fe'}
+];
+const AWKS=[
+  {id:'volt',n:'Volt Surge',r:'RARE',p:30,c:'#00f2fe',dmg:90,fx:'bolt'},
+  {id:'iron',n:'Iron Titan',r:'RARE',p:25,c:'#94a3b8',dmg:110,heal:80,fx:'ring'},
+  {id:'venom',n:'Venom Fang',r:'EPIC',p:18,c:'#22c55e',dmg:120,spd:1,fx:'spiral'},
+  {id:'zero',n:'Absolute Zero',r:'EPIC',p:14,c:'#38bdf8',dmg:100,freeze:3500,fx:'star'},
+  {id:'void',n:'Void Phantom',r:'LEGENDARY',p:8,c:'#a855f7',dmg:150,dash:1,fx:'rift'},
+  {id:'ace',n:"Ace's Flame Emperor",r:'MYTHIC',p:3,c:'#f97316',dmg:230,fx:'sun'},
+  {id:'luffy',n:"Luffy's Gear 5 Nika",r:'MYTHIC',p:1.5,c:'#fde047',dmg:270,heal:100,fx:'nika'},
+  {id:'shadow',n:"Shadow's Chaos Control",r:'SECRET',p:0.5,c:'#ef4444',dmg:360,freeze:5000,fx:'chaos'}
+];
+
+let S=JSON.parse(localStorage.getItem('hs_save')||'null')||{
+  user:'Guest',pass:'',coins:150,xp:0,kills:0,wins:0,owner:false,vips:['deadeyegames300'],
+  wep:0,wepCol:'#38bdf8',wallCol:'#1e293b',skins:['Default Neon'],eqSkin:'Default Neon',
+  awks:['volt'],eqAwk:'volt',friends:['deadeyegames300','RivalPro'],fbs:[],
+  comm:[{n:'Sky Temple',by:'deadeyegames300',sky:'#1e1b4b',b:[[0,0,2,3],[-4,4,1,2],[4,-4,1,2]]}],
+  customMaps:{},touch:true,autoFire:false,fps:true,fov:75,god:false,inf:false,spd:false
+};
+const save=()=>localStorage.setItem('hs_save',JSON.stringify(S));
+
+// Web Audio SFX
+let actx;
+function sfx(f,t='square',d=.09,v=.08){
+  try{
+    actx=actx||new(window.AudioContext||window.webkitAudioContext)();
+    let o=actx.createOscillator(),g=actx.createGain();
+    o.type=t;o.frequency.value=f;g.gain.value=v;
+    g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);
+    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);
+  }catch(e){}
+}
+
+// Three.js Setup
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);
+const ren=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+ren.setSize(innerWidth,innerHeight);
+window.onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)};
+scene.add(new THREE.AmbientLight(0xffffff,.75));
+const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(15,25,10);scene.add(dl);
+
+let arenaGrp=new THREE.Group(),bots=[],bullets=[],boxes=[],inMatch=false;
+scene.add(arenaGrp);
+
+// Viewmodel Gun
+const gunGrp=new THREE.Group();
+const gunMesh=new THREE.Mesh(new THREE.BoxGeometry(.14,.16,.55),new THREE.MeshStandardMaterial({color:0x38bdf8}));
+gunMesh.position.set(.26,-.22,-.42);gunGrp.add(gunMesh);cam.add(gunMesh);scene.add(cam);
+
+function buildArena(name){
+  while(arenaGrp.children.length)arenaGrp.remove(arenaGrp.children[0]);
+  const m=MAPS[name]||S.customMaps[name]||MAPS.Arena;
+  scene.background=new THREE.Color(m.sky||'#0b132b');
+  const grid=new THREE.GridHelper(32,16,0x00f2fe,0x1e293b);arenaGrp.add(grid);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(32,32),new THREE.MeshStandardMaterial({color:0x0f172a}));
+  fl.rotation.x=-Math.PI/2;fl.position.y=-.02;arenaGrp.add(fl);
+  const wallMat=new THREE.MeshStandardMaterial({color:S.wallCol||'#1e293b'});
+  (m.b||[]).forEach(([x,z,t,h])=>{
+    const ht=(h||2)*1.6;
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(2,ht,2),wallMat);
+    mesh.position.set(x*1.5,ht/2,z*1.5);
+    if(t===3)mesh.rotation.x=.45;
+    arenaGrp.add(mesh);
+  });
+}
+
+function spawnBots(n){
+  bots.forEach(b=>scene.remove(b.m));bots=[];
+  for(let i=0;i<n;i++){
+    const g=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.9,1.3,.6),new THREE.MeshStandardMaterial({color:0xef4444}));
+    body.position.y=.9;g.add(body);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(.65,.65,.65),new THREE.MeshStandardMaterial({color:0xfca5a5}));
+    head.position.y=1.9;g.add(head);
+    const bgun=new THREE.Mesh(new THREE.BoxGeometry(.15,.15,.6),new THREE.MeshStandardMaterial({color:0x111827}));
+    bgun.position.set(.5,1.2,.4);g.add(bgun);
+    g.position.set((Math.random()-.5)*22,0,(Math.random()-.5)*22);
+    scene.add(g);
+    bots.push({m:g,hp:100,vy:0,cd:1+Math.random()*2,frz:0});
+  }
+}
+
+// Login & UI
+function doLogin(guest){
+  const u=document.getElementById('uIn').value.trim();
+  if(!guest && u){S.user=u;S.pass=document.getElementById('pIn').value}
+  else if(guest)S.user='Guest_'+Math.floor(100+Math.random()*899);
+  save();sfx(520,'sine',.25);
+  document.getElementById('loginScr').style.display='none';
+  document.getElementById('welTxt').textContent='WELCOME TO HYPERSHOT, '+S.user.toUpperCase()+'!';
+  document.getElementById('welScr').style.display='flex';
+  setTimeout(()=>document.getElementById('welBar').style.width='100%',50);
+  setTimeout(()=>{document.getElementById('welScr').style.display='none';document.getElementById('lobby').style.display='flex';updUI()},1600);
+}
+
+function tab(id,btn){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('act'));
+  document.querySelectorAll('.tabBtn').forEach(b=>b.classList.remove('act'));
+  document.getElementById('sec-'+id).classList.add('act');
+  btn.classList.add('act');sfx(650,'sine',.05,.04);
+}
+
+function setTheme(c){document.documentElement.style.setProperty('--acc',c);save()}
+function claimDaily(){S.coins+=150;S.xp+=100;sfx(880,'triangle',.2);updUI();alert('Claimed +150 Coins & +100 XP!')}
+
+function updUI(){
+  document.getElementById('pTag').textContent=S.user;
+  document.getElementById('coinTxt').textContent=S.coins;
+  const lvl=Math.floor(S.xp/250)+1;
+  document.getElementById('lvlTxt').textContent=lvl;
+  document.getElementById('killTxt').textContent=S.kills;
+  document.getElementById('bpTier').textContent=lvl;
+  document.getElementById('bpXp').textContent=S.xp%250;
+  document.getElementById('bpBar').style.width=((S.xp%250)/250*100)+'%';
+  document.getElementById('ownBadge').style.display=S.owner?'inline-block':'none';
+  document.getElementById('vipBadge').style.display=(S.vips||[]).includes(S.user)?'inline-block':'none';
+  if(S.owner){document.getElementById('admLock').style.display='none';document.getElementById('admBox').style.display='block'}
+
+  // Maps
+  const ms=document.getElementById('mapSel');const cur=ms.value;ms.innerHTML='';
+  [...Object.keys(MAPS),...Object.keys(S.customMaps)].forEach(k=>{let o=document.createElement('option');o.value=o.textContent=k;ms.appendChild(o)});
+  if(cur)ms.value=cur;
+
+  // Weapons
+  document.getElementById('wepList').innerHTML=WEPS.map((w,i)=>`<div class="card"><strong>${w.n}</strong><div style="font-size:11px;color:#94a3b8">DMG: ${w.dmg}</div><button class="btn2 ${S.wep===i?'on':''}" style="margin-top:6px" onclick="S.wep=${i};updUI()">${S.wep===i?'EQUIPPED':'EQUIP'}</button></div>`).join('');
+
+  // Skins
+  document.getElementById('skinList').innerHTML=SKINS.map(sk=>{
+    const own=S.skins.includes(sk.n);
+    return `<div class="card"><strong style="color:${sk.c}">${sk.n}</strong><div style="margin-top:6px">${own?`<button class="btn2 ${S.eqSkin===sk.n?'on':''}" onclick="S.eqSkin='${sk.n}';S.wepCol='${sk.c}';updUI()">${S.eqSkin===sk.n?'EQUIPPED':'EQUIP'}</button>`:'<span style="font-size:11px;color:#64748b">Locked (Open Cases)</span>'}</div></div>`;
+  }).join('');
+
+  // Quests
+  document.getElementById('questList').innerHTML=`
+    <div class="card"><strong>Eliminate 5 Bots</strong><div style="font-size:11px;color:#94a3b8">Progress: ${Math.min(5,S.kills)}/5 (+100 Coins)</div></div>
+    <div class="card"><strong>Win 2 Arena Matches</strong><div style="font-size:11px;color:#94a3b8">Progress: ${Math.min(2,S.wins)}/2 (+200 XP)</div></div>`;
+
+  // Awakenings
+  document.getElementById('awkList').innerHTML=AWKS.map(a=>{
+    const own=S.awks.includes(a.id);
+    return `<div class="card" style="border-color:${a.c}"><span class="badge" style="background:${a.c}">${a.r} (${a.p}%)</span><div style="font-weight:800;margin-top:4px">${a.n}</div><div style="margin-top:6px">${own?`<button class="btn2 ${S.eqAwk===a.id?'on':''}" onclick="S.eqAwk='${a.id}';updUI()">${S.eqAwk===a.id?'EQUIPPED':'EQUIP'}</button>`:'<span style="font-size:11px;color:#64748b">Locked</span>'}</div></div>`;
+  }).join('');
+
+  // Community
+  document.getElementById('commList').innerHTML=S.comm.map((c,i)=>`<div class="card"><strong>${c.n}</strong><div style="font-size:11px;color:#94a3b8">By ${c.by}</div><button class="btn" style="margin-top:6px" onclick="S.customMaps['${c.n}']=S.comm[${i}];updUI();mapSel.value='${c.n}';buildArena('${c.n}');startMatch()">PLAY MAP</button></div>`).join('');
+
+  // Ranks
+  document.getElementById('rankList').innerHTML=[{u:'deadeyegames300',k:999},{u:S.user,k:S.kills},{u:'ShadowKing',k:142},{u:'NikaBoy',k:88}].sort((a,b)=>b.k-a.k).map((r,i)=>`<div class="card"><strong>#${i+1} ${r.u}</strong><div style="font-size:11px;color:var(--acc)">${r.k} Eliminations</div></div>`).join('');
+
+  // Friends
+  document.getElementById('frList').innerHTML=S.friends.map(f=>`<div class="card"><strong>${f}</strong><div style="font-size:11px;color:#22c55e">● Online</div><button class="btn2" style="margin-top:5px" onclick="createRoom()">INVITE</button></div>`).join('');
+
+  // Inbox
+  document.getElementById('fbInbox').innerHTML=(S.fbs||[]).length?S.fbs.map(x=>`<div class="card" style="margin-bottom:4px"><strong>${x.u}:</strong> ${x.t}</div>`).join(''):'No feedback yet.';
+  save();
+}
+
+// Rooms
+function createRoom(){
+  const code=Math.floor(1000+Math.random()*9000);
+  document.getElementById('roomOut').innerHTML=`CODE: <span style="font-size:18px">${code}</span> <button class="btn" onclick="startMatch('ROOM #${code}')">START</button>`;
+}
+function joinRoom(){
+  const c=document.getElementById('joinIn').value.trim();
+  if(c.length===4)startMatch('ROOM #'+c);else alert('Enter a 4-digit join code!');
+}
+
+// Cases & Awakenings + Visual-Only Cutscenes
+function openCase(){
+  if(S.coins<75)return alert('Need 75 Coins!');
+  S.coins-=75;sfx(720,'triangle',.2);
+  const sk=SKINS[Math.floor(Math.random()*SKINS.length)];
+  if(!S.skins.includes(sk.n))S.skins.push(sk.n);
+  S.eqSkin=sk.n;S.wepCol=sk.c;
+  document.getElementById('caseRes').innerHTML=`Unlocked: <span style="color:${sk.c}">${sk.n}</span>!`;
+  updUI();
+}
+
+function playCutscene(awk,cb){
+  const ov=document.getElementById('cutOv'),cv=document.getElementById('cutCanvas'),ctx=cv.getContext('2d');
+  cv.width=innerWidth;cv.height=innerHeight;ov.style.display='block';
+  sfx(160,'sawtooth',.7,.12);
+  let t=0;
+  const iv=setInterval(()=>{
+    t++;ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(0,0,cv.width,cv.height);
+    const cx=cv.width/2,cy=cv.height/2;
+    ctx.strokeStyle=awk.c;ctx.fillStyle=awk.c;ctx.lineWidth=4;
+    for(let i=0;i<12;i++){
+      const ang=(i/12)*Math.PI*2 + t*0.09;
+      const rad=t*7;
+      ctx.beginPath();
+      if(awk.fx==='chaos'){ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang)*rad*1.5,cy+Math.sin(ang)*rad*1.5);ctx.stroke()}
+      else if(awk.fx==='nika'||awk.fx==='sun'){ctx.arc(cx+Math.cos(ang)*rad*.6,cy+Math.sin(ang)*rad*.6,10+t*.3,0,Math.PI*2);ctx.fill()}
+      else{ctx.strokeRect(cx-rad/2,cy-rad/2,rad,rad)}
+    }
+    if(t>38){clearInterval(iv);ov.style.display='none';if(cb)cb()}
+  },25);
+}
+
+function openAwk(){
+  if(S.coins<100)return alert('Need 100 Coins!');
+  S.coins-=100;
+  let r=Math.random()*100,acc=0,pick=AWKS[0];
+  for(const a of AWKS){acc+=a.p;if(r<=acc){pick=a;break}}
+  playCutscene(pick,()=>{
+    if(!S.awks.includes(pick.id))S.awks.push(pick.id);
+    S.eqAwk=pick.id;updUI();
+  });
+}
+
+// Studio
+let stData=Array(100).fill(0);
+function initStudio(){
+  const g=document.getElementById('stGrid');g.innerHTML='';
+  stData.forEach((v,i)=>{
+    const d=document.createElement('div');
+    d.style.cssText='width:26px;height:26px;background:rgba(255,255,255,.1);border-radius:4px;cursor:pointer';
+    d.onclick=()=>{stData[i]=+document.getElementById('stTool').value;d.style.background=stData[i]?document.getElementById('stCol').value:'rgba(255,255,255,.1)'};
+    g.appendChild(d);
+  });
+}
+function saveStudio(pub){
+  const n=document.getElementById('stName').value.trim()||'Custom Arena';
+  const b=[];stData.forEach((v,i)=>{if(v)b.push([(i%10)-4.5,Math.floor(i/10)-4.5,v,v===2?3:2])});
+  const obj={n,by:S.user,sky:'#0f172a',b};
+  S.customMaps[n]=obj;
+  if(pub)S.comm.unshift(obj);
+  updUI();mapSel.value=n;buildArena(n);if(!pub)startMatch();else alert('Published to Community Games!');
+}
+
+// Friends, Feedback, Admin
+function addFriend(){const v=document.getElementById('frIn').value.trim();if(v&&!S.friends.includes(v)){S.friends.push(v);updUI()}}
+function sendFb(){const t=document.getElementById('fbIn').value.trim();if(t){S.fbs.unshift({u:S.user,t});document.getElementById('fbIn').value='';updUI();alert('Sent to @deadeyegames300!')}}
+function unlockAdmin(){if(document.getElementById('admCode').value==='222444555'){S.owner=true;updUI()}else alert('Invalid Code')}
+function unlockAllAwk(){S.awks=AWKS.map(a=>a.id);updUI()}
+function grantVip(){const v=document.getElementById('vipIn').value.trim();if(v){S.vips.push(v);updUI();alert('Granted VIP to '+v)}}
+function triggerGoldEvent(){
+  if(!inMatch)return alert('Deploy into a match first to trigger Golden Key Rain!');
+  addChat('🔑 GOLDEN KEY RAIN EVENT STARTED!');
+  for(let i=0;i<8;i++){
+    const bx=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8),new THREE.MeshStandardMaterial({color:0xfbbf24,emissive:0xb45309}));
+    bx.position.set((Math.random()-.5)*20,1, (Math.random()-.5)*20);
+    scene.add(bx);boxes.push(bx);
+  }
+}
+
+// Match Gameplay
+let P={hp:100,vy:0,yaw:0,pitch:0,ammo:30,lastShot:0,ads:false,awkCd:0};
+const keys={};
+window.onkeydown=e=>{
+  keys[e.code]=true;
+  if(!inMatch)return;
+  if(e.code==='KeyQ')useAwk();
+  if(e.code==='KeyG')useGadget();
+  if(e.code==='KeyR')reload();
+  if(e.code.startsWith('Digit')){let idx=+e.code[5]-1;if(WEPS[idx]){S.wep=idx;P.ammo=WEPS[idx].ammo;updHud()}}
+};
+window.onkeyup=e=>keys[e.code]=false;
+window.onmousemove=e=>{if(inMatch&&document.pointerLockElement===ren.domElement){P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-e.movementY*.0024))}};
+window.onmousedown=e=>{if(inMatch&&e.target===ren.domElement){if(ren.domElement.requestPointerLock)ren.domElement.requestPointerLock();if(e.button===0)fire();if(e.button===2)toggleAds()}};
+window.oncontextmenu=e=>e.preventDefault();
+
+function startMatch(roomName){
+  inMatch=true;
+  document.getElementById('lobby').style.display='none';
+  document.getElementById('hud').style.display='block';
+  document.getElementById('touchUI').style.display=S.touch?'block':'none';
+  document.getElementById('hRoom').textContent=roomName||document.getElementById('mapSel').value;
+  buildArena(document.getElementById('mapSel').value);
+  spawnBots(+document.getElementById('modeSel').value);
+  P={hp:100,vy:0,yaw:0,pitch:0,ammo:WEPS[S.wep].ammo,lastShot:0,ads:false,awkCd:0};
+  cam.position.set(0,1.7,10);
+  gunMesh.material.color.set(S.wepCol);
+  document.getElementById('chatLog').innerHTML='';
+  addChat('Welcome to Hypershot! (@deadeyegames300)');
+  updHud();
+}
+function exitMatch(){
+  inMatch=false;if(document.exitPointerLock)document.exitPointerLock();
+  document.getElementById('hud').style.display='none';
+  document.getElementById('touchUI').style.display='none';
+  document.getElementById('lobby').style.display='flex';
+  updUI();
+}
+function updHud(){
+  const w=WEPS[S.wep];
+  document.getElementById('hHp').textContent=S.god?'∞':Math.max(0,Math.ceil(P.hp));
+  document.getElementById('hWep').textContent=w.n;
+  document.getElementById('hAmmo').textContent=S.inf?'∞':P.ammo;
+  document.getElementById('hBots').textContent=bots.length;
+  document.getElementById('hAwk').textContent=P.awkCd>0?Math.ceil(P.awkCd)+'s':'READY';
+}
+function addChat(m){const l=document.getElementById('chatLog');l.innerHTML+=`<div>${m}</div>`;l.scrollTop=l.scrollHeight}
+function sendChat(){
+  const i=document.getElementById('chatIn'),v=i.value.trim();if(!v)return;i.value='';
+  if(v===';god'){S.god=!S.god;addChat('⚡ God Mode: '+S.god);return}
+  if(v===';bombbox'){triggerGoldEvent();return}
+  addChat(`<strong>${S.user}:</strong> ${v}`);
+  setTimeout(()=>addChat(`<strong>Bot:</strong> GG!`),700);
+}
+function jump(){if(cam.position.y<=1.75)P.vy=.22}
+function toggleAds(){P.ads=!P.ads;cam.fov=P.ads?42:S.fov;cam.updateProjectionMatrix()}
+function swapWep(){S.wep=(S.wep+1)%WEPS.length;P.ammo=WEPS[S.wep].ammo;updHud()}
+function reload(){P.ammo=WEPS[S.wep].ammo;sfx(420,'sine',.15);updHud()}
+function useGadget(){
+  sfx(950,'sine',.2);P.hp=Math.min(150,P.hp+35);addChat('📯 Warhorn Buff: +35 HP & Speed!');updHud();
+}
+
+function fire(){
+  const w=WEPS[S.wep],now=performance.now();
+  if(now-P.lastShot<w.rate)return;
+  if(!S.inf&&!w.melee){if(P.ammo<=0)return reload();P.ammo--}
+  P.lastShot=now;gunMesh.position.z=-.32;setTimeout(()=>gunMesh.position.z=-.42,70);
+  sfx(w.melee?300:210,'sawtooth',.08);
+  const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),cam);
+  const targets=bots.map(b=>b.m.children[0]);
+  const hits=ray.intersectObjects(targets);
+  if(hits.length){
+    const hitObj=hits[0].object;
+    const b=bots.find(x=>x.m.children[0]===hitObj);
+    if(b && (!w.melee || hits[0].distance<4)){
+      b.hp-=w.dmg;sfx(980,'triangle',.06,.1);
+      const hm=document.getElementById('hitm');hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,110);
+      if(b.hp<=0){
+        scene.remove(b.m);bots=bots.filter(x=>x!==b);
+        S.kills++;S.coins+=50;S.xp+=40;addChat(`💀 Eliminated Bot (+50 🪙)`);
+        if(!bots.length){S.wins++;S.coins+=100;addChat('🏆 VICTORY! (+100 🪙)');setTimeout(()=>spawnBots(+document.getElementById('modeSel').value),1500)}
+      }
+    }
+  }
+  updHud();
+}
+
+function useAwk(){
+  if(P.awkCd>0)return;
+  const awk=AWKS.find(a=>a.id===S.eqAwk)||AWKS[0];
+  P.awkCd=8;
+  playCutscene(awk,()=>{
+    if(awk.heal)P.hp=Math.min(200,P.hp+awk.heal);
+    bots.slice().forEach(b=>{
+      if(awk.freeze)b.frz=awk.freeze;
+      b.hp-=awk.dmg;
+      if(b.hp<=0){scene.remove(b.m);bots=bots.filter(x=>x!==b);S.kills++;S.coins+=50;S.xp+=40}
+    });
+    if(!bots.length){S.wins++;spawnBots(+document.getElementById('modeSel').value)}
+    updHud();
+  });
+}
+
+// Touch Controls
+let joy={x:0,y:0,id:null},look={id:null,lx:0,ly:0};
+const jz=document.getElementById('joyZone'),jk=document.getElementById('joyKnob'),lz=document.getElementById('lookZone');
+jz.ontouchstart=e=>{joy.id=e.changedTouches[0].identifier};
+jz.ontouchmove=e=>{
+  for(const t of e.changedTouches)if(t.identifier===joy.id){
+    const r=jz.getBoundingClientRect(),dx=t.clientX-(r.left+57),dy=t.clientY-(r.top+57);
+    const d=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
+    joy.x=Math.cos(a)*(d/38);joy.y=Math.sin(a)*(d/38);
+    jk.style.left=(37+joy.x*38)+'px';jk.style.top=(37+joy.y*38)+'px';
+  }
+};
+jz.ontouchend=()=>{joy={x:0,y:0,id:null};jk.style.left='37px';jk.style.top='37px'};
+lz.ontouchstart=e=>{const t=e.changedTouches[0];look={id:t.identifier,lx:t.clientX,ly:t.clientY}};
+lz.ontouchmove=e=>{
+  for(const t of e.changedTouches)if(t.identifier===look.id){
+    P.yaw-=(t.clientX-look.lx)*.006;P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-look.ly)*.006));
+    look.lx=t.clientX;look.ly=t.clientY;
+  }
+};
+
+// Main Loop
+let last=performance.now(),frames=0,fpsT=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  frames++;fpsT+=dt;if(fpsT>=1){document.getElementById('hFps').textContent=S.fps?frames+' FPS':'';frames=0;fpsT=0}
+
+  if(!inMatch){
+    const a=now*.0004;cam.position.set(Math.cos(a)*16,9,Math.sin(a)*16);cam.lookAt(0,1,0);
+  }else{
+    if(P.awkCd>0){P.awkCd=Math.max(0,P.awkCd-dt);updHud()}
+    cam.rotation.order='YXZ';cam.rotation.y=P.yaw;cam.rotation.x=P.pitch;
+    const spd=(S.spd?14:7.5)*dt;
+    let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;
+    let mz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y;
+    const sin=Math.sin(P.yaw),cos=Math.cos(P.yaw);
+    cam.position.x=Math.max(-14.5,Math.min(14.5,cam.position.x+(mx*cos+mz*sin)*spd));
+    cam.position.z=Math.max(-14.5,Math.min(14.5,cam.position.z+(mz*cos-mx*sin)*spd));
+    if(keys.Space)jump();
+    P.vy-=.65*dt;cam.position.y+=P.vy;if(cam.position.y<1.7){cam.position.y=1.7;P.vy=0}
+
+    // Golden Boxes
+    boxes.slice().forEach(bx=>{
+      bx.rotation.y+=2*dt;
+      if(bx.position.distanceTo(cam.position)<2.2){
+        scene.remove(bx);boxes=boxes.filter(x=>x!==bx);S.coins+=100;sfx(1050,'sine',.2);addChat('🔑 Picked up Golden Box (+100 🪙)!');
+      }
+    });
+
+    // Bots AI
+    const diff=+document.getElementById('diffSel').value;
+    bots.forEach(b=>{
+      if(b.frz>0){b.frz-=dt*1000;return}
+      b.m.lookAt(cam.position.x,0,cam.position.z);
+      const dist=b.m.position.distanceTo(cam.position);
+      if(dist>4)b.m.translateZ(3.2*diff*dt);
+      b.m.translateX(Math.sin(now*.003+b.hp)*2*dt);
+      if(Math.random()<.015 && b.m.position.y<=.05)b.vy=.18;
+      b.vy-=.6*dt;b.m.position.y=Math.max(0,b.m.position.y+b.vy);
+      b.cd-=dt*diff;
+      if(b.cd<=0){
+        b.cd=1.4+Math.random();
+        const bl=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.5),new THREE.MeshBasicMaterial({color:0xff3b5c}));
+        bl.position.copy(b.m.position).add(new THREE.Vector3(0,1.2,0));
+        bl.lookAt(cam.position);scene.add(bl);bullets.push({m:bl,life:1.5});
+      }
+    });
+
+    bullets.slice().forEach(bl=>{
+      bl.m.translateZ(24*dt);bl.life-=dt;
+      if(bl.m.position.distanceTo(cam.position)<1.1){
+        if(!S.god){P.hp-=10;updHud();if(P.hp<=0){P.hp=100;cam.position.set(0,1.7,12);addChat('Respawned!')}}
+        bl.life=0;
+      }
+      if(bl.life<=0){scene.remove(bl.m);bullets=bullets.filter(x=>x!==bl)}
+    });
+
+    if(S.autoFire){
+      const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),cam);
+      if(ray.intersectObjects(bots.map(b=>b.m.children[0])).length)fire();
+    }
+  }
+  ren.render(scene,cam);
+}
+
+initStudio();updUI();buildArena('Arena');requestAnimationFrame(loop);
+</script>
+</body>
+</html>
